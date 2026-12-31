@@ -9,6 +9,7 @@ import time
 import unittest
 import unittest.mock
 
+import bodies
 import catalog
 import collector as c
 import learn
@@ -278,6 +279,24 @@ class Test(unittest.TestCase):
         self.assertFalse(youtube.judge(cat, {"05": ["주먹장 맞춤"]}, "05", "뉴스"))
         self.assertTrue(youtube.judge(cat, {"05": ["주먹장 맞춤"]}, "05", "목수"))
         self.assertEqual(cat.c.execute("SELECT COUNT(*) FROM entries WHERE done=2").fetchone()[0], 95)
+
+    def test_ai_refusal_is_respected(self):
+        def refused(rules):
+            rp = c.urllib.robotparser.RobotFileParser()
+            rp.parse(rules.splitlines())
+            return c.refuses_ai(rules, rp, "https://x.kr/post/1")
+        self.assertTrue(refused("User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nAllow: /"))
+        self.assertTrue(refused("# BOT ACCESS FOR THE PURPOSES OF AI TRAINING IS STRICTLY PROHIBITED.\nUser-agent: *\nAllow: /"))
+        self.assertFalse(refused("User-agent: GPTBot\nAllow: /\n\nUser-agent: *\nDisallow: /admin"))
+
+    def test_body_text(self):
+        title, text = bodies.extract("<title>주먹장 맞춤</title><nav>메뉴</nav><p>톱으로 <b>자릅니다</b></p>"
+                                     "<ul><li><a href=x>다른 글 보기</a></li></ul><script>x()</script><p>톱으로 자릅니다</p>")
+        self.assertEqual((title, text), ("주먹장 맞춤", "톱으로 자릅니다"))
+        body = "주먹장은 먼저 숫장부를 자르고 다음 순서로 암장부를 5mm 깊이로 파면 됩니다. 톱을 바르게 세워야 합니다.\n" * 12
+        self.assertTrue(bodies.useful("주먹장 맞춤", "주먹장 맞춤 하는 법", body))
+        self.assertFalse(bodies.useful("주먹장 맞춤", "주먹장 맞춤 강좌", body + "접수일시 수강료 신청자수"))
+        self.assertFalse(bodies.useful("옻칠 순서", "옻칠", body))
 
     def test_harvest_runs_to_the_end(self):
         import harvest

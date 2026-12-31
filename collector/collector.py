@@ -189,12 +189,20 @@ class DB:
 
 # ---------------------------------------------------------------- 인터넷 접속
 
+def refuses_ai(rules, rp, url):
+    """AI 용도 수집을 거부한 사이트. 모으는 목적이 개인 AI 선생님이라, 우리 이름이 적혀 있지 않아도 따름."""
+    if re.search(r"(?i)#[^\n]*\bAI\b[^\n]*(prohibit|not permitted|not allowed|forbidden|금지)", rules):
+        return True
+    return any(re.search(rf"(?im)^\s*user-agent:\s*{bot}\s*(#.*)?$", rules) and not rp.can_fetch(bot, url)
+               for bot in ("GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "anthropic-ai"))
+
+
 class Net:
     def __init__(self, db, delay=2.0):
         self.db, self.delay = db, delay
         self.guard = threading.Lock()
         self.locks, self.last, self.robots = {}, {}, {}
-        self.unreachable = set()
+        self.unreachable, self.timeout = set(), 60
 
     def _lock(self, host):
         with self.guard:
@@ -234,7 +242,7 @@ class Net:
                     time.sleep(wait)
                 self.last[host] = time.time()
             try:
-                with urllib.request.urlopen(req, timeout=60) as r:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
                     size = 0
                     chunks = []
                     while True:
@@ -289,7 +297,11 @@ class Net:
             rp = urllib.robotparser.RobotFileParser()
             try:
                 body = self.get(base + "/robots.txt", limit=2 * 1024 ** 2)[0]
-                rp.parse(body.decode("utf-8", "replace").splitlines())
+                rules = body.decode("utf-8", "replace")
+                rp.parse(rules.splitlines())
+                if refuses_ai(rules, rp, url):
+                    rp = urllib.robotparser.RobotFileParser()
+                    rp.parse(["User-agent: *", "Disallow: /"])
             except Skip as e:
                 if "HTTP 4" not in str(e):
                     raise
