@@ -63,6 +63,7 @@ class Links:
         CREATE TABLE IF NOT EXISTS queries(id INTEGER PRIMARY KEY, field TEXT, term TEXT, kind TEXT, query TEXT,
           level INT, start INT DEFAULT 1, rank INT, done INT DEFAULT 0, UNIQUE(field, kind, query));
         CREATE INDEX IF NOT EXISTS i_rank ON queries(done, rank, id);
+        CREATE INDEX IF NOT EXISTS i_kind ON queries(kind, done, rank, id);
         CREATE TABLE IF NOT EXISTS learned(phrase TEXT PRIMARY KEY, field TEXT, day TEXT);
         CREATE TABLE IF NOT EXISTS calls(day TEXT PRIMARY KEY, n INT);
         """)
@@ -150,9 +151,12 @@ class Harvester:
                 self.finished = True
                 return None
             # 모든 분야의 앞쪽 결과부터 받고, 점점 뒤쪽과 넓힌 검색어로 이동
-            rows = self.db.all("SELECT id,field,term,kind,query,level,start FROM queries WHERE done=0 AND start<=? "
-                               "ORDER BY rank, id LIMIT ?", last, len(self.busy) + 1)
-            q = next((x for x in rows if x[0] not in self.busy), None)
+            # 다섯 번 중 네 번은 본문을 받을 수 있는 웹 문서(webkr) 검색
+            q, web = None, "AND kind='webkr' " if self.used % 5 else ""
+            for only in dict.fromkeys((web, "")):
+                rows = self.db.all("SELECT id,field,term,kind,query,level,start FROM queries WHERE done=0 AND start<=? "
+                                   + only + "ORDER BY rank, id LIMIT ?", last, len(self.busy) + 1)
+                q = q or next((x for x in rows if x[0] not in self.busy), None)
             if q is None:
                 if self.busy:
                     return 1

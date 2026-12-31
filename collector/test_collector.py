@@ -175,8 +175,9 @@ class Test(unittest.TestCase):
         self.addCleanup(h.db.c.close)
         for _ in range(len(naver.KINDS) * 2):
             self.assertEqual(h.step(), 0)
-        self.assertEqual({(k, p["query"], p["start"]) for k, p in calls},
-                         {(k + ".json", q, 1) for k in naver.KINDS for q in ("말01 방법", "말02 방법")}, "모든 분야의 첫 결과부터")
+        self.assertEqual(sum(k == "webkr.json" for k, _ in calls), 8, "본문을 받을 수 있는 웹 문서를 먼저")
+        web = [(p["query"], p["start"]) for k, p in calls if k == "webkr.json"]
+        self.assertEqual(web[:2], [("말01 방법", 1), ("말02 방법", 1)], "모든 분야의 첫 결과부터")
         self.assertEqual(h.db.all("SELECT DISTINCT title FROM links"), [("제목 &",)])
         h.db.add([(f"u{i}", "01", "미장 시공", "blog", x, "", "") for i, x in enumerate(
             ("미장동 아파트 시세", "미장 시공 순서", "우리 동네 이야기"))])
@@ -290,9 +291,12 @@ class Test(unittest.TestCase):
         self.assertFalse(refused("User-agent: GPTBot\nAllow: /\n\nUser-agent: *\nDisallow: /admin"))
 
     def test_body_text(self):
-        title, text = bodies.extract("<title>주먹장 맞춤</title><nav>메뉴</nav><p>톱으로 <b>자릅니다</b></p>"
+        title, text, links = bodies.extract("<title>주먹장 맞춤</title><nav>메뉴</nav><p>톱으로 <b>자릅니다</b></p>"
                                      "<ul><li><a href=x>다른 글 보기</a></li></ul><script>x()</script><p>톱으로 자릅니다</p>")
         self.assertEqual((title, text), ("주먹장 맞춤", "톱으로 자릅니다"))
+        links = [("/a", "주먹장 맞춤 쉽게 하는 법"), ("https://other.kr/b", "주먹장 맞춤 기초"), ("/c", "회사 소개 페이지"), ("/d#x", "주먹장 맞춤 학원 모집")]
+        self.assertEqual(bodies.related(links, "https://x.kr/p", {"주먹": [(["주먹장", "맞춤"], "05", "주먹장 맞춤")]}),
+                         [("https://x.kr/a", "05", "주먹장 맞춤", "주먹장 맞춤 쉽게 하는 법")])
         body = "주먹장은 먼저 숫장부를 자르고 다음 순서로 암장부를 5mm 깊이로 파면 됩니다. 톱을 바르게 세워야 합니다.\n" * 12
         self.assertTrue(bodies.useful("주먹장 맞춤", "주먹장 맞춤 하는 법", body))
         self.assertFalse(bodies.useful("주먹장 맞춤", "주먹장 맞춤 강좌", body + "접수일시 수강료 신청자수"))

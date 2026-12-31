@@ -20,7 +20,7 @@ MAX_PDF = 15 * 1024 ** 2
 # 가게, 서점, 영상, 논문 결제, 구인 사이트는 본문을 받아도 배울 내용이 없음
 SHOPS = re.compile(r"coupang|11st|gmarket|auction|aliexpress|ssg\.com|lotte|hyundai|yes24|aladin|kyobo|ridibooks|millie|tiktok|youtube|instagram|"
                    r"facebook|pinterest|danawa|idus|bookprice|work24|saramin|jobkorea|albamon|naver\.|naver$|shop|store|mall|market|happycampus|"
-                   r"reportworld|patents|made-in-china|kmong|soomgo|class101|albam|wikihow|amazon|ebay|temu|booking|agoda|pngwing|pngtree|yeyak|reserv|1365|open\.go|news", re.I)
+                   r"reportworld|patents|made-in-china|kmong|soomgo|class101|albam|wikihow|amazon|ebay|temu|booking|agoda|pngwing|pngtree|yeyak|reserv|1365|open\.go|news|istock|shutterstock|devicemart|icbanq", re.I)
 BLOCK = set("p div li td th h1 h2 h3 h4 h5 h6 br tr dd dt pre blockquote article section figcaption ul ol table".split())
 DROP = set("script style noscript nav header footer aside form button select svg iframe template".split())
 
@@ -31,6 +31,7 @@ class Text(html.parser.HTMLParser):
         super().__init__(convert_charrefs=True)
         self.drop, self.link, self.in_title, self.title = [], 0, False, ""
         self.blocks, self.now, self.linked = [], [], 0
+        self.links, self.href = [], None
 
     def cut(self):
         t = " ".join("".join(self.now).split())
@@ -45,6 +46,8 @@ class Text(html.parser.HTMLParser):
             self.in_title = not self.title
         elif tag == "a":
             self.link += 1
+            self.href = [dict(attrs).get("href") or "", ""]
+            self.links.append(self.href)
         elif tag in BLOCK:
             self.cut()
 
@@ -62,7 +65,9 @@ class Text(html.parser.HTMLParser):
     def handle_data(self, data):
         if self.in_title:
             self.title += data
-        elif not self.drop:
+        if self.link and self.href and not self.in_title:
+            self.href[1] += data
+        if not self.in_title and not self.drop:
             self.now.append(data)
             if self.link:
                 self.linked += len(data.strip())
@@ -77,7 +82,7 @@ def extract(page):
         if b not in seen:
             seen.add(b)
             out.append(b)
-    return " ".join(t.title.split()), "\n".join(out)
+    return " ".join(t.title.split()), "\n".join(out), t.links
 
 
 TEACH = re.compile("하세요|합니다|해줍니다|줍니다|해 ?주세요|해야|하면 됩|때문|단계|순서|방법|먼저|다음|주의|원리|재료|도구|공구|부품|길이|두께|온도|분간|[0-9] ?(mm|cm|℃|도|분|g|ml)")
@@ -94,6 +99,39 @@ def useful(term, title, text):
     return long >= 500 and flat.count(words[0].lower()) >= 2 and all(w.lower() in flat for w in words)
 
 
+def vocabulary(data):
+    """(띄어 쓴 낱말들, 분야, 기술 이름). 사이트 안의 다른 글 제목이 어느 기술 이야기인지 알아보는 데 씀."""
+    import catalog
+    words = [(w.lower().split(), f, w) for f, ws in catalog.video_words().items() for w in ws]
+    table = collections.defaultdict(list)
+    for x in sorted((x for x in words if len(x[2].replace(" ", "")) >= 4), key=lambda x: -len(x[2])):
+        table[x[0][0][:2]].append(x)
+    return table
+
+
+GOODS = re.compile(r"/product|/goods|/shop|/cart|/order|/item|/sale|book_list|/category|stock-", re.I)
+
+
+def related(links, base, vocab):
+    """같은 사이트 안에서 기술 이름이 제목에 든 글: (주소, 분야, 기술, 제목)."""
+    host, out = up.urlsplit(base).netloc, {}
+    for href, name in links:
+        name = " ".join(name.split())
+        if not 6 <= len(name) <= 120 or naver.ADS.search(name) or "상품명" in name:
+            continue
+        flat = name.replace(" ", "").lower()
+        hits = [v for two in {flat[i:i + 2] for i in range(len(flat) - 1)} for v in vocab.get(two, ()) if all(w in flat for w in v[0])]
+        hit = max(hits, key=lambda v: len(v[2]), default=None)
+        if hit:
+            try:
+                url = up.urldefrag(up.urljoin(base, href))[0]
+            except ValueError:
+                continue
+            if url.startswith("http") and not GOODS.search(url) and up.urlsplit(url).netloc == host:
+                out[url] = (url, hit[1], hit[2], name)
+    return list(out.values())
+
+
 def plan(data, state):
     """사이트별로 나눈 할 일. 배우는 글을 먼저, 분야는 고르게."""
     done = {u for (u,) in state.execute("SELECT url FROM pages")}
@@ -101,6 +139,7 @@ def plan(data, state):
     rows = db.execute("SELECT url,field,term,title,done FROM links WHERE kind='webkr' AND done IN (0,3)").fetchall()
     db.close()
     random.shuffle(rows)
+    rows += [(*r, 0) for r in state.execute("SELECT url,field,term,title FROM found")]     # 사이트 안에서 찾은 글
     rows.sort(key=lambda r: r[4])
     hosts = collections.defaultdict(collections.deque)
     for u, f, t, title, _ in rows:
@@ -114,6 +153,8 @@ def main(minutes, threads=64):
     data = os.environ.get("DATA_DIR", c.HERE)
     state = sqlite3.connect(os.path.join(data, "pages.db"), check_same_thread=False, timeout=60)
     state.execute("CREATE TABLE IF NOT EXISTS pages(url TEXT PRIMARY KEY, field TEXT, term TEXT, status TEXT, size INT, sha TEXT)")
+    state.execute("CREATE TABLE IF NOT EXISTS found(url TEXT PRIMARY KEY, field TEXT, term TEXT, title TEXT)")
+    vocab = vocabulary(data)
     shas = {s for (s,) in state.execute("SELECT sha FROM pages WHERE sha<>''")}
     net = c.Net(c.DB(os.path.join(tempfile.mkdtemp(), "net.db")), 2.0)
     net.timeout = 15
@@ -135,10 +176,17 @@ def main(minutes, threads=64):
         if pdf:
             blob, ext = body, ".pdf"
         elif "html" in ctype:
-            name, text = extract(c.decode(body, ctype))
+            name, text, links = extract(c.decode(body, ctype))
             title, blocks, known = name or title, text.split("\n"), common[up.urlsplit(url).netloc]
             text = "\n".join(b for b in blocks if b not in known)
             known.update(blocks)
+            more = related(links, final, vocab) if hosts.get(up.urlsplit(url).netloc.lower()) is not None else []
+            with lock:
+                for m in more:
+                    if state.execute("SELECT 1 FROM pages WHERE url=?", (m[0],)).fetchone() is None and state.execute(
+                            "INSERT OR IGNORE INTO found VALUES(?,?,?,?)", m).rowcount:
+                        hosts[up.urlsplit(url).netloc.lower()].appendleft(m)
+                        count["사이트 안에서 찾은 글"] += 1
             if not useful(term, title, text):
                 return "내용 부족", 0, ""
             blob, ext = text.encode(), ".txt"
