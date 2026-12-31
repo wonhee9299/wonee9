@@ -22,7 +22,7 @@ MAX_PDF = 15 * 1024 ** 2
 # 가게, 서점, 영상, 논문 결제, 구인 사이트는 본문을 받아도 배울 내용이 없음
 SHOPS = re.compile(r"coupang|11st|gmarket|auction|aliexpress|ssg\.com|lotte|hyundai|yes24|aladin|kyobo|ridibooks|millie|tiktok|youtube|instagram|"
                    r"facebook|pinterest|danawa|idus|bookprice|work24|saramin|jobkorea|albamon|naver\.|naver$|shop|store|mall|market|happycampus|"
-                   r"reportworld|patents|made-in-china|kmong|soomgo|class101|albam|wikihow|amazon|ebay|temu|booking|agoda|pngwing|pngtree|yeyak|reserv|1365|open\.go|news|istock|shutterstock|devicemart|icbanq", re.I)
+                   r"reportworld|patents|made-in-china|kmong|soomgo|class101|albam|wikihow|amazon|ebay|temu|booking|agoda|pngwing|pngtree|yeyak|reserv|1365|open\.go|news|accio|gamebuff|coloso|ipsi|asamaru|bandinlunis|pacdora|istock|shutterstock|devicemart|icbanq", re.I)
 BLOCK = set("p div li td th h1 h2 h3 h4 h5 h6 br tr dd dt pre blockquote article section figcaption ul ol table".split())
 DROP = set("script style noscript nav header footer aside form button select svg iframe template".split())
 
@@ -90,10 +90,16 @@ def extract(page):
 TEACH = re.compile("하세요|합니다|해줍니다|줍니다|해 ?주세요|해야|하면 됩|때문|단계|순서|방법|먼저|다음|주의|원리|재료|도구|공구|부품|길이|두께|온도|분간|[0-9] ?(mm|cm|℃|도|분|g|ml)")
 NOTICE = re.compile("접수일시|수강료|신청자수|모집인원|접수기간|입찰|낙찰|결재문서|장바구니|배송비|무이자|환불")
 
+# 기술 이름만 같고 배울 내용이 아닌 글: 게임, 시험 일정, 직업 소개, 시장 보고서, 책과 강의 홍보, 앱 광고
+OTHER = re.compile("치트|공략|GTA|게임|시뮬레이터|챕터|무기|App Store|시험일정|응시료|직업정보|직업백과|시장 규모|산업 전망|시장 전망|출간|서점|출판사|"
+                   "연수과정|강의소개|입시|특허|PPT|템플릿|Shop|렌더링|곡당|인벤|워크래프트|판촉|서비스 및|앱 추천|카카오톡|색칠하기")
+PROMO = re.compile("수강신청|수강평|커리큘럼|강의 ?소개|최소 ?주문|공급업체|ISBN|옮긴이|저자 ?소개|지은이|출판사|회원가입|무료 체험|구독|요금제|몬스터|인벤토리|경험치|미션|"
+                   "아이템|플레이어|특허권|출원|등록료|응시|필기 ?시험|\\$[0-9]|[0-9],[0-9]{3} ?원")
+
 
 def useful(term, title, text):
     """본문이 충분히 길고, 찾던 기술 이야기를 실제로 하고 있는가."""
-    if len(TEACH.findall(text)) < 8 or len(NOTICE.findall(text)) >= 3 or naver.ADS.search(title):
+    if len(TEACH.findall(text)) < 8 or len(NOTICE.findall(text)) >= 3 or OTHER.search(title) or len(PROMO.findall(text)) > 3 + len(text) / 1500 or naver.ADS.search(title):
         return False
     long = sum(len(b) for b in text.split("\n") if len(b) >= 30)
     words = [w for w in term.split() if w not in ("만들기", "방법", "배우기", "기술")]
