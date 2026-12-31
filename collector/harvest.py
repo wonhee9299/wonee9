@@ -55,7 +55,7 @@ def main(minutes):
     videos = []
     try:
         cat = sqlite3.connect(os.path.join(cfg["data"], "catalog.db"), timeout=60)
-        videos = cat.execute("SELECT field,term,title,license FROM entries WHERE source='youtube'").fetchall()
+        videos = cat.execute("SELECT field,term,title,license FROM entries WHERE source='youtube' AND done=0").fetchall()
         cat.close()
     except sqlite3.Error:
         pass

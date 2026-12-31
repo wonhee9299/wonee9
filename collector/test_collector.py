@@ -268,6 +268,16 @@ class Test(unittest.TestCase):
         self.assertEqual(asked[4], ("search", "다", None))
         self.assertEqual(cat.c.execute("SELECT COUNT(*) FROM entries WHERE source='youtube'").fetchone()[0], 14)
 
+    def test_news_channel_is_set_aside(self):
+        cat = catalog.Catalog(self.dir, self.fields)
+        self.addCleanup(cat.c.close)
+        self.addCleanup(cat.net.db.c.close)
+        cat.add([(f"u{i}", "05", "주먹장", "youtube", "주먹장 뉴스" if i < 5 else "날씨", "", "", "뉴스") for i in range(100)])
+        cat.add([(f"v{i}", "05", "주먹장", "youtube", "주먹장 맞춤" if i < 50 else "일상", "", "", "목수") for i in range(100)])
+        self.assertFalse(youtube.judge(cat, {"05": ["주먹장 맞춤"]}, "05", "뉴스"))
+        self.assertTrue(youtube.judge(cat, {"05": ["주먹장 맞춤"]}, "05", "목수"))
+        self.assertEqual(cat.c.execute("SELECT COUNT(*) FROM entries WHERE done=2").fetchone()[0], 95)
+
     def test_learns_only_repeated_on_topic_phrases(self):
         t = [("05", f"항목{i % 3}", f"등대기톱 사용 {i} 도브테일 지그 활용", f"채널{i}") for i in range(8)]
         t += [("30", f"항목{i % 3}", f"육아휴직 급여 {i}", f"채널{i}") for i in range(8)]

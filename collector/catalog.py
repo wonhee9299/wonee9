@@ -157,6 +157,23 @@ def stem(w):
     return re.sub(r"(ing|s)$", "", w) if len(w) > 5 and w != "lettering" else w      # letter = 편지
 
 
+def video_words():
+    """유튜브 검색어: 세부 기술 이름, 분야 기본 말, 네이버 수집에서 스스로 배운 말."""
+    words = {f: list(ws) for f, ws in c.load_details(os.path.join(c.HERE, "details.txt")).items()}
+    for f, v in c.load_fields(os.path.join(c.HERE, "fields.txt")).items():
+        words.setdefault(f, []).extend(t["ko"] for t in v["terms"])
+    path = os.path.join(os.environ.get("DATA_DIR", c.HERE), "naver_links.db")
+    if os.path.exists(path):
+        db = sqlite3.connect(path, timeout=60)
+        try:
+            for phrase, f in db.execute("SELECT phrase, field FROM learned"):
+                words.setdefault(f, []).append(phrase)
+        except sqlite3.OperationalError:        # 아직 배운 말이 없음
+            pass
+        db.close()
+    return words
+
+
 def main(minutes, limit=0):
     data = os.environ.get("DATA_DIR", c.HERE)
     cat = Catalog(data, c.load_fields(os.path.join(c.HERE, "fields.txt")))
@@ -167,11 +184,11 @@ def main(minutes, limit=0):
     log, end = {}, time.time() + minutes * 60
     ts = [threading.Thread(target=cat.run, args=(s, end, log)) for s in SOURCES]
     ts.append(threading.Thread(target=youtube.run, args=(
-        cat, c.load_details(os.path.join(c.HERE, "details.txt")), end, log, time.time)))
+        cat, video_words(), end, log, time.time)))
     [t.start() for t in ts]
     [t.join() for t in ts]
     for s in (*SOURCES, "youtube"):
-        n = cat.c.execute("SELECT COUNT(*) FROM entries WHERE source=?", (s,)).fetchone()[0]
+        n = cat.c.execute("SELECT COUNT(*) FROM entries WHERE source=? AND done<>2", (s,)).fetchone()[0]
         print(f"{s}: {n:,}개, {log[s]}")
     cat.c.close()
 
