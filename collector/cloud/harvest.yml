@@ -33,7 +33,7 @@ jobs:
             gh release download links -p "$last" -O - | zstd -d -o data/naver_links.db
           fi
       - name: Harvest
-        id: harvest
+        shell: bash
         env:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
