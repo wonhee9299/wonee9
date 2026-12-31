@@ -22,8 +22,15 @@ def upload(path):
 
 
 def main(name, url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA, method="HEAD"), timeout=60) as r:
-        size = int(r.headers["Content-Length"])
+    for wait in (5, 20, 60, None):      # 첫 접속도 실패하면 다시
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA, method="HEAD"), timeout=60) as r:
+                size = int(r.headers["Content-Length"])
+            break
+        except OSError as e:
+            if wait is None:
+                raise SystemExit(f"접속 실패 {name}: {e}")
+            time.sleep(wait)
     sha, pos, part, fails, out = hashlib.sha256(), 0, 0, 0, None
     while pos < size:
         try:
