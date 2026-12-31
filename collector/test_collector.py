@@ -1,4 +1,5 @@
 """실제 인터넷 없이 핵심 규칙을 확인. 실행: python -m unittest test_collector"""
+import datetime
 import http.server
 import os
 import shutil
@@ -8,6 +9,7 @@ import time
 import unittest
 
 import collector as c
+import naver
 
 WORDS = " ".join(f"단어{i}" for i in range(400))
 HITS = []
@@ -152,6 +154,50 @@ class Test(unittest.TestCase):
         with self.assertRaises(c.NoStorage) as e:
             col.storage()
         self.assertTrue(e.exception.full)
+
+    def test_naver_harvest(self):
+        calls = []
+
+        class Net:
+            def json(self, url, params, head, delay):
+                calls.append((url.rsplit("/", 1)[1], dict(params)))
+                s = params["start"]
+                return {"total": 250, "items": [
+                    {"link": f"https://blog.naver.com/a/{params['query'].encode().hex()}{s + k}", "title": "<b>제</b>목 &amp;",
+                     "description": "요약"} for k in range(min(params["display"], 251 - s))]}
+        self.cfg.update(naver_id="i", naver_secret="s", data=self.dir)
+        h = naver.Harvester(Net(), self.cfg, self.fields, c.clean_url)
+        self.addCleanup(h.db.c.close)
+        for _ in range(len(naver.KINDS) * 2):
+            self.assertEqual(h.step(), 0)
+        self.assertEqual({(k, p["query"], p["start"]) for k, p in calls},
+                         {(k + ".json", q, 1) for k in naver.KINDS for q in ("말01", "말02")}, "모든 분야의 첫 결과부터")
+        self.assertEqual(h.db.all("SELECT DISTINCT title FROM links"), [("제목 &",)])
+        used = h.db.all("SELECT n FROM calls")[0][0]
+        self.assertEqual(used, 10)
+        h.db.run("UPDATE calls SET n=?", naver.limits()[0])
+        self.assertGreater(h.step(), 0, "하루 몫을 다 쓰면 기다림")
+        self.assertEqual(len(calls), 10)
+        day = datetime.timedelta(seconds=1)
+        self.assertEqual(naver.limits(naver.CUT - day), (20000, 100, 901))
+        self.assertEqual(naver.limits(naver.CUT), (4000, 20, 181))
+
+    def test_naver_blog_body_and_bad_key(self):
+        self.cfg.update(naver_id="i", naver_secret="s", data=self.dir)
+
+        class Net:
+            def json(self, *a, **k):
+                raise c.Skip("HTTP 401")
+        h = naver.Harvester(Net(), self.cfg, self.fields, c.clean_url)
+        self.addCleanup(h.db.c.close)
+        got = []
+        a = naver.Naver(h, lambda net, x, f: (got.append(x["key"]) or ".html", "글", []))
+        a.fetch({"key": "https://blog.naver.com/some_id/123?x=1", "title": "t", "license": ""}, None)
+        self.assertEqual(got, ["https://m.blog.naver.com/some_id/123"])
+        state = {}
+        naver.harvest_loop(h, threading.Event(), state, (c.Resting, c.Offline, ConnectionError, c.Skip))
+        self.assertTrue(h.finished)
+        self.assertIn("키가 맞지 않음", state["네이버 한도"])
 
     def test_field_file(self):
         f = c.load_fields(os.path.join(c.HERE, "fields.txt"))

@@ -25,6 +25,8 @@ import urllib.request
 import urllib.robotparser
 from html.parser import HTMLParser
 
+import naver
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 UA = "skill-archive-collector/1.0"
 FOLDER = "기술자료"
@@ -251,10 +253,10 @@ class Net:
                 self._fail(host)
                 raise ConnectionError(str(e))
 
-    def json(self, url, params=None, headers=None):
+    def json(self, url, params=None, headers=None, delay=None):
         if params:
             url += ("&" if "?" in url else "?") + up.urlencode(params, doseq=True)
-        body = self.get(url, headers)[0]
+        body = self.get(url, headers, delay=delay)[0]
         try:
             return json.loads(body)
         except ValueError:
@@ -475,26 +477,6 @@ class Wikibooks:
         return write_html(self.net, f, c, d["parse"]["text"], c["key"])
 
 
-class Naver:
-    """네이버 검색(무료 열쇠 필요)으로 한국어 글을 찾아 원문을 저장."""
-    name, langs, fields = "naver", ("ko",), None
-
-    def __init__(self, net, cfg, db):
-        self.net = net
-        self.head = {"X-Naver-Client-Id": cfg["naver_id"], "X-Naver-Client-Secret": cfg["naver_secret"]}
-
-    def find(self, t):
-        d = self.net.json("https://openapi.naver.com/v1/search/webkr.json",
-                          {"query": t["query"].replace("+", " "), "display": 10, "start": t["offset"] + 1}, self.head)
-        out = [{"key": clean_url(x["link"]), "title": html.unescape(re.sub(r"<.*?>", "", x["title"])), "license": ""}
-               for x in d.get("items", [])]
-        nxt = t["offset"] + 10
-        return out, nxt if out and nxt < min(d.get("total", 0), 990) else None
-
-    def fetch(self, c, f):
-        return fetch_page(self.net, c, f)[:2]
-
-
 class Site:
     """sources.txt 에 적은 사이트를 안에서만 돌아다니며 수집."""
     name, langs, fields = "site", (), None
@@ -575,8 +557,12 @@ class Collector:
         self.net = Net(db, delay)
         self.stop, self.busy, self.pick, self.save_lock = threading.Event(), set(), threading.Lock(), threading.Lock()
         self.defer, self.state = {}, {}
-        classes = adapters or [Archive, IFixit, Wikibooks, Site] + ([Naver] if cfg.get("naver_id") else [])
+        classes = adapters or [Archive, IFixit, Wikibooks, Site]
         self.adapters = [a(self.net, cfg, db) for a in classes]
+        self.harvester = None
+        if cfg.get("naver_id") and not adapters:
+            self.harvester = naver.Harvester(self.net, cfg, fields, clean_url, trial=80 if per_field else 0)
+            self.adapters.append(naver.Naver(self.harvester, fetch_page))
         for a in self.adapters:
             for num, fd in fields.items():
                 if a.fields and num not in a.fields:
@@ -716,12 +702,12 @@ class Collector:
             t["new"] += new
             t["total"] += new
         done = nxt is None
-        if t["seen"] >= WINDOW and adapter.name != "site":
+        if t["seen"] >= WINDOW and adapter.name not in ("site", "naver"):
             done = done or t["new"] < MIN_NEW
             t["seen"] = t["new"] = 0
         self.db.run("UPDATE tasks SET offset=?, seen=?, new=?, total=?, state=? WHERE id=?",
                     nxt or t["offset"], t["seen"], t["new"], t["total"], "done" if done else "open", t["id"])
-        if done and adapter.name != "site":
+        if done and adapter.name not in ("site", "naver"):
             self.widen(adapter, t)
 
     def widen(self, adapter, t):
@@ -785,16 +771,18 @@ class Collector:
         """쉬는 곳이 그림 서버 등이 아니라 출처 자체인지."""
         if adapter.name == "site":
             return up.urlsplit(t["query"]).netloc.lower() == host
-        return {"archive": "archive.org", "ifixit": "www.ifixit.com", "naver": "openapi.naver.com",
-                "wikibooks": f"{t['lang']}.wikibooks.org"}.get(adapter.name) == host
+        return {"archive": "archive.org", "ifixit": "www.ifixit.com", "wikibooks": f"{t['lang']}.wikibooks.org"}.get(adapter.name) == host
 
     def run(self, minutes=0, quiet=False):
         self.storage()
         threads = []
         for a in self.adapters:
-            for i in range({"site": 4, "archive": 2}.get(a.name, 1)):
-                label = f"{a.name}{i + 1 if a.name in ('site', 'archive') else ''}"
+            for i in range({"site": 4, "archive": 2, "naver": 6}.get(a.name, 1)):
+                label = f"{a.name}{i + 1 if a.name in ('site', 'archive', 'naver') else ''}"
                 threads.append(threading.Thread(target=self.worker, args=(a, label), daemon=True))
+        if self.harvester:
+            threads.append(threading.Thread(target=naver.harvest_loop, daemon=True, args=(
+                self.harvester, self.stop, self.state, (Resting, Offline, ConnectionError, Skip))))
         for th in threads:
             th.start()
         start = shown = exported = time.time()
@@ -890,6 +878,11 @@ def main():
     except OSError:
         sys.exit("수집기가 이미 실행 중입니다.")
     cfg = setup_config(os.path.join(a.data, "config.json"))
+    cfg["data"] = a.data
+    cfg["naver_id"] = cfg.get("naver_id") or os.environ.get("NAVER_CLIENT_ID", "")
+    cfg["naver_secret"] = cfg.get("naver_secret") or os.environ.get("NAVER_CLIENT_SECRET", "")
+    if not cfg["naver_id"]:
+        print("네이버 검색 키가 없어 한국어 자료는 거의 모으지 못합니다. README 를 참고하세요.")
     if os.name == "nt":                             # 실행 중에는 PC가 저절로 잠들지 않게 함
         import ctypes
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
