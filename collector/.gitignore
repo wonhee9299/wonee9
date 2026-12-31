@@ -1,0 +1,3 @@
+config.json
+progress.db*
+__pycache__/

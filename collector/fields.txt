@@ -1,0 +1,360 @@
+# [번호 분야] 아래에 "한국어 | 영어 | 일본어" 세부 항목. 줄을 추가하면 다음 실행부터 자동으로 수집합니다.
+[01 집수리·시공]
+미장 | plastering | 左官
+도배 | wallpapering | 壁紙
+타일 시공 | tile setting | タイル工事
+장판 바닥재 | floor laying | 床張り
+페인트 도장 | house painting | 塗装
+방수 공사 | waterproofing | 防水工事
+단열 | building insulation | 断熱
+창호 | window installation | 建具
+지붕 보수 | roofing | 屋根工事
+집수리 | home repair | 住宅修理
+[02 인테리어]
+인테리어 디자인 | interior design | インテリア
+실내 장식 | interior decoration | 室内装飾
+평면도 | floor plan | 間取り
+조명 계획 | lighting design | 照明計画
+가구 배치 | furniture arrangement | 家具配置
+마감재 | interior finishing | 内装仕上げ
+주방 설계 | kitchen planning | 台所設計
+커튼 | curtains draperies | カーテン
+[03 전기·설비]
+전기 배선 | electric wiring | 電気配線
+배관 | plumbing | 配管
+난방 설비 | heating ventilation | 暖房設備
+냉동 공조 | refrigeration air conditioning | 冷凍空調
+전동기 | electric motors | 電動機
+변압기 | transformers electric | 変圧器
+위생 설비 | sanitary plumbing | 衛生設備
+가스 설비 | gas fitting | ガス設備
+[04 건축·조적]
+벽돌 쌓기 | bricklaying | 煉瓦積み
+석공 | stone masonry | 石工
+콘크리트 | concrete construction | コンクリート工事
+목조 주택 | timber framing | 木造建築
+한옥 | hanok | 韓屋
+전통 건축 | traditional architecture construction | 伝統建築
+건축 목공 | carpentry | 大工
+흙집 | adobe earth building | 土壁
+비계 | scaffolding | 足場
+계단 시공 | stair building | 階段
+[05 목공·DIY]
+목공 | woodworking | 木工
+가구 제작 | furniture making | 家具製作
+짜맞춤 | wood joinery | 木組み
+목조각 | wood carving | 木彫
+목선반 | wood turning | 木工旋盤
+가구 리폼 | furniture restoration | 家具修理
+목재 마감 | wood finishing | 木材仕上げ
+수공구 | hand tools | 手工具
+칼갈이 | tool sharpening | 刃物研ぎ
+생활 DIY | do it yourself | 日曜大工
+[06 금속·용접]
+용접 | welding | 溶接
+납땜 | soldering brazing | はんだ付け
+판금 | sheet metal work | 板金
+단조 대장간 | blacksmithing | 鍛冶
+주조 | foundry casting | 鋳造
+금속 가공 | metalworking | 金属加工
+칼 제작 | knife making | 刀鍛冶
+열처리 | heat treatment steel | 熱処理
+[07 수리·정비]
+가전 수리 | appliance repair | 家電修理
+자전거 정비 | bicycle repair | 自転車整備
+자동차 정비 | automobile repair | 自動車整備
+오토바이 정비 | motorcycle repair | オートバイ整備
+컴퓨터 수리 | computer repair | パソコン修理
+시계 수리 | watch repair | 時計修理
+재봉틀 수리 | sewing machine repair | ミシン修理
+엔진 정비 | engine repair | エンジン整備
+노트북 | laptop | ノートパソコン
+스마트폰 수리 | smartphone repair | スマートフォン修理
+[08 전자·코딩]
+전자 회로 | electronic circuits | 電子回路
+아두이노 | arduino | arduino
+로봇 | robotics | ロボット工作
+라디오 제작 | radio construction | ラジオ製作
+프로그래밍 | computer programming | プログラミング
+파이썬 | python programming | python
+라즈베리 파이 | raspberry pi | ラズベリーパイ
+회로 기판 | printed circuit board | プリント基板
+[09 3D·설계]
+제도 | mechanical drawing | 製図
+CAD | computer aided design | CAD
+3D 프린팅 | 3d printing | 3Dプリンター
+3D 모델링 | 3d modeling | 3Dモデリング
+도학 | descriptive geometry | 図学
+블렌더 | blender 3d | blender
+레이저 커팅 | laser cutting | レーザー加工
+건축 제도 | architectural drawing | 建築製図
+[10 그림·미술]
+드로잉 | drawing instruction | デッサン
+인체 드로잉 | figure drawing anatomy | 人体デッサン
+원근법 | perspective drawing | 遠近法
+수채화 | watercolor painting | 水彩画
+유화 | oil painting technique | 油絵
+색채 | color theory | 色彩
+판화 | printmaking etching | 版画
+캘리그라피 | calligraphy | カリグラフィー
+서예 | chinese calligraphy | 書道
+만화 | cartooning | 漫画の描き方
+파스텔 | pastel painting | パステル画
+일러스트 | illustration technique | イラスト
+[11 디자인]
+그래픽 디자인 | graphic design | グラフィックデザイン
+타이포그래피 | typography | タイポグラフィ
+패키지 디자인 | packaging design | パッケージデザイン
+제품 디자인 | industrial design | 工業デザイン
+문양 | ornament design | 文様
+레터링 | lettering | レタリング
+포스터 | poster design | ポスター
+장식 디자인 | decorative design | 装飾デザイン
+[12 조형·공예]
+조소 | sculpture modelling | 彫塑
+도자기 | pottery | 陶芸
+유약 | ceramic glazes | 釉薬
+가죽 공예 | leatherwork | 革細工
+유리 공예 | glassblowing | ガラス工芸
+스테인드글라스 | stained glass | ステンドグラス
+양초 | candle making | キャンドル
+비누 | soap making | 石鹸作り
+라탄 바구니 | basket making | 籠編み
+한지 공예 | paper making handmade | 和紙
+모자이크 | mosaic | モザイク
+석고 주형 | plaster casting molds | 石膏型
+[13 종이접기·종이공예]
+종이접기 | origami | 折り紙
+종이접기 도안 | paper folding | 折り紙 図
+종이 모형 전개도 | paper model | ペーパークラフト
+페이퍼크래프트 | papercraft | ペーパークラフト 型紙
+팝업북 | pop-up book | 飛び出す絵本
+종이 오토마타 | paper automata | 紙からくり
+종이 오리기 | paper cutting | 切り紙
+상자 만들기 | cardboard box making | 箱作り
+종이 비행기 | paper airplane | 紙飛行機
+종이꽃 | paper flowers | ペーパーフラワー
+카드 만들기 | card making craft | カード作り
+[14 레고·모형]
+레고 | lego | レゴ
+프라모델 | plastic model kit | プラモデル
+모형 제작 | model making | 模型製作
+모형 철도 | model railroad | 鉄道模型
+모형 비행기 | model airplane | 模型飛行機
+모형 배 | ship model | 船舶模型
+미니어처 | miniature dollhouse | ミニチュア
+장난감 만들기 | toy making | おもちゃ作り
+[15 재봉·수선]
+재봉 | sewing | 裁縫
+옷 만들기 | dressmaking | 洋裁
+양복 재단 | tailoring | 紳士服
+패턴 제작 | pattern drafting | 型紙製図
+옷 수선 | clothing repair mending | 衣類の修理
+한복 | hanbok | 韓服
+기모노 | kimono sewing | 和裁
+신발 수선 | shoe repair | 靴修理
+가방 만들기 | bag making | 鞄作り
+모자 만들기 | millinery | 帽子作り
+[16 섬유공예]
+뜨개질 | knitting | 編み物
+코바늘 | crochet | かぎ針編み
+자수 | embroidery | 刺繍
+퀼트 | quilting | キルト
+직조 | weaving | 織物
+염색 | dyeing | 染色
+레이스 | lace making | レース編み
+마크라메 | macrame | マクラメ
+물레 방적 | hand spinning wool | 糸紡ぎ
+펠트 | felting | フェルト
+[17 이미용]
+헤어 커트 | hairdressing | 理容
+이발 | barbering | 散髪
+메이크업 | makeup cosmetics | 化粧
+네일아트 | manicure | ネイル
+피부 관리 | skin care | 美容
+머리 땋기 | hair braiding | 髪結い
+가발 | wig making | かつら
+[18 요리]
+한식 | korean cooking | 韓国料理
+요리 | cookery | 料理
+중식 | chinese cooking | 中華料理
+일식 | japanese cooking | 日本料理
+프랑스 요리 | french cooking | フランス料理
+이탈리아 요리 | italian cooking | イタリア料理
+정육 | butchery meat cutting | 食肉処理
+생선 손질 | fish preparation cooking | 魚のさばき方
+소스 | sauces | ソース
+국수 | noodles | 麺
+채식 | vegetarian cooking | 精進料理
+[19 제과제빵·음료]
+제빵 | bread making | 製パン
+제과 | confectionery | 製菓
+케이크 장식 | cake decorating | ケーキ
+초콜릿 | chocolate making | チョコレート
+떡 | rice cake | 餅
+커피 | coffee brewing roasting | コーヒー
+차 | tea preparation | 茶道
+맥주 양조 | brewing beer | ビール醸造
+포도주 | wine making | ワイン醸造
+칵테일 | cocktails mixed drinks | カクテル
+아이스크림 | ice cream making | アイスクリーム
+[20 발효·저장]
+발효 | fermentation food | 発酵食品
+김치 | kimchi | キムチ
+장 담그기 | soy sauce miso | 醤油 味噌
+치즈 | cheese making | チーズ
+훈제 | smoking meat curing | 燻製
+통조림 | canning preserving | 缶詰
+피클 | pickling | 漬物
+잼 | jam jelly preserves | ジャム
+건조 식품 | food drying | 乾物
+식초 | vinegar | 酢
+[21 식물·농사]
+텃밭 | vegetable gardening | 家庭菜園
+조경 | landscape gardening | 造園
+분재 | bonsai | 盆栽
+과수 | fruit growing pruning | 果樹栽培
+접목 | grafting plants | 接ぎ木
+온실 | greenhouse | 温室
+버섯 재배 | mushroom cultivation | きのこ栽培
+퇴비 토양 | compost soil | 堆肥
+꽃꽂이 | flower arrangement | 生け花
+수경 재배 | hydroponics | 水耕栽培
+농기계 | farm machinery | 農業機械
+[22 야외·생존]
+캠핑 | camping | キャンプ
+매듭 | knots splices | ロープワーク
+낚시 | fishing angling | 釣り
+응급 처치 | first aid | 応急手当
+생존 기술 | wilderness survival | サバイバル
+독도법 | map reading compass | 地図読み
+등산 | mountaineering | 登山
+카누 배 만들기 | canoe boat building | 造船
+오두막 | log cabin | 丸太小屋
+[23 사진·영상·음향]
+사진 | photography | 写真術
+암실 | darkroom photographic printing | 暗室
+영화 촬영 | cinematography | 映画撮影
+영상 편집 | film editing | 映像編集
+조명 촬영 | photographic lighting | 撮影照明
+녹음 | sound recording | 録音
+애니메이션 | animation technique | アニメーション制作
+음향 | audio engineering | 音響
+[24 음악·악기]
+피아노 | piano method | ピアノ教本
+기타 | guitar method | ギター教本
+바이올린 | violin method | バイオリン教本
+화성학 | harmony music theory | 和声学
+작곡 | musical composition | 作曲
+노래 발성 | singing voice training | 声楽
+드럼 | drum method | ドラム教本
+플루트 | flute method | フルート教本
+국악 | korean traditional music | 韓国伝統音楽
+오르간 | organ playing | オルガン
+[25 운동·신체기술]
+체조 | gymnastics | 体操
+수영 | swimming | 水泳
+골프 | golf | ゴルフ
+춤 | dancing | 舞踊
+마술 | magic tricks conjuring | 奇術
+저글링 | juggling | ジャグリング
+요가 | yoga | ヨガ
+근력 운동 | weight training | 筋力トレーニング
+무술 | martial arts | 武術
+스키 | skiing | スキー
+태권도 | taekwondo | テコンドー
+[26 기계·생산]
+기계 가공 | machine shop practice | 機械加工
+선반 | lathe work | 旋盤
+밀링 | milling machine | フライス盤
+CNC | cnc machining | NC加工
+금형 | die making tool | 金型
+유압 | hydraulics | 油圧
+공압 | pneumatics | 空気圧
+기어 | gear cutting | 歯車
+기계 보전 | machinery maintenance | 設備保全
+[27 중장비·운송]
+지게차 | forklift | フォークリフト
+굴착기 | excavator | 掘削機
+크레인 | crane operation rigging | クレーン
+드론 | drone unmanned aircraft | ドローン
+선박 운항 | seamanship | 操船
+트랙터 | tractor operation | トラクター
+항공 정비 | aircraft maintenance | 航空機整備
+트럭 운전 | truck driving | トラック運転
+[28 에너지·환경]
+태양광 | solar energy photovoltaic | 太陽光発電
+풍력 | wind power windmill | 風力発電
+보일러 | steam boilers | ボイラー
+수처리 | water treatment | 水処理
+재활용 | recycling | リサイクル
+바이오가스 | biogas | バイオガス
+우물 | well drilling | 井戸
+화목 난로 | wood stove | 薪ストーブ
+[29 측량·검사·안전]
+측량 | surveying | 測量
+도면 해독 | blueprint reading | 図面の読み方
+정밀 측정 | precision measurement | 精密測定
+품질 관리 | quality control inspection | 品質管理
+산업 안전 | industrial safety | 労働安全
+비파괴 검사 | nondestructive testing | 非破壊検査
+화재 예방 | fire prevention | 防火
+[30 돌봄·건강]
+간호 | home nursing | 看護
+간병 | caregiving elderly | 介護
+육아 | infant care | 育児
+마사지 | massage | マッサージ
+재활 | physical therapy exercises | リハビリ
+약초 | medicinal herbs | 薬草
+영양 | nutrition diet | 栄養
+[31 반려동물·축산]
+개 훈련 | dog training | 犬の訓練
+반려동물 미용 | dog grooming | トリミング
+양봉 | beekeeping | 養蜂
+양계 | poultry keeping | 養鶏
+낙농 | dairying | 酪農
+양식 | fish culture aquaculture | 養殖
+말 관리 | horse care shoeing | 馬の管理
+가축 사육 | livestock raising | 畜産
+[32 청소·정리·세탁]
+세탁 | laundry | 洗濯
+얼룩 제거 | stain removal | 染み抜き
+청소 | house cleaning | 掃除
+살림 | household management | 家政
+해충 방제 | pest control household | 害虫駆除
+정리 수납 | home organization storage | 整理収納
+[33 전통기술·복원]
+옻칠 | lacquer work | 漆工
+자개 | mother of pearl inlay | 螺鈿
+단청 | dancheong | 丹青
+문화재 복원 | conservation restoration | 文化財修復
+도금 금박 | gilding | 金箔
+고서 복원 | book conservation | 古書修復
+전통 공예 | traditional crafts | 伝統工芸
+긴쓰기 | kintsugi | 金継ぎ
+[34 인쇄·제본·간판]
+활판 인쇄 | letterpress printing | 活版印刷
+제본 | bookbinding | 製本
+실크스크린 | screen printing | シルクスクリーン
+간판 | sign painting | 看板
+석판 인쇄 | lithography | 石版印刷
+마블링 | paper marbling | マーブリング
+목판 | wood engraving | 木版
+[35 보석·감정]
+귀금속 세공 | jewelry making | 彫金
+보석 연마 | gem cutting lapidary | 宝石研磨
+보석 감정 | gemology precious stones | 宝石鑑定
+골동품 | antiques collecting | 骨董
+에나멜 칠보 | enameling metal | 七宝
+비즈 공예 | beadwork | ビーズ細工
+은세공 | silversmithing | 銀細工
+[36 무대·특수제작]
+무대 장치 | stagecraft scenery | 舞台装置
+무대 의상 | theatrical costume | 舞台衣装
+특수 분장 | stage makeup | 特殊メイク
+인형 제작 | doll making | 人形作り
+인형극 | puppets marionettes | 人形劇
+가면 | mask making | 仮面
+악기 제작 | musical instrument making | 楽器製作
+바이올린 제작 | violin making | バイオリン製作
+무대 조명 | stage lighting | 舞台照明

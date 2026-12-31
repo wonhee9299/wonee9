@@ -1,0 +1,164 @@
+"""실제 인터넷 없이 핵심 규칙을 확인. 실행: python -m unittest test_collector"""
+import http.server
+import os
+import shutil
+import tempfile
+import threading
+import time
+import unittest
+
+import collector as c
+
+WORDS = " ".join(f"단어{i}" for i in range(400))
+HITS = []
+PAGES = {
+    "/robots.txt": ("text/plain", "User-agent: *\nDisallow: /secret"),
+    "/": ("text/html", '<title>첫 화면</title><a href="/a?utm_source=x">a</a><a href="/a">a</a><a href="/near">n</a>'
+          '<a href="/secret/x">s</a><a href="/f1.pdf">1</a><a href="/f2.pdf">2</a><a href="http://other.invalid/">o</a>'),
+    "/a": ("text/html", f'<title>글: A/B?</title><script>x()</script><img src="/i.png"><p>{WORDS}</p>'),
+    "/near": ("text/html", f"<title>베낀 글</title><p>{WORDS}</p><p>끝</p>"),
+    "/i.png": ("image/png", "PNG"),
+    "/f1.pdf": ("application/pdf", "%PDF" + "x" * 500),
+    "/f2.pdf": ("application/pdf", "%PDF" + "x" * 500),
+}
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        HITS.append(self.path)
+        ctype, body = PAGES.get(self.path, (None, ""))
+        code = 500 if self.path == "/boom" else 200 if ctype else 404
+        body = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", (ctype or "text/plain") + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+class Fake:
+    """검색 결과를 흉내내는 출처."""
+    name, langs, fields = "fake", ("ko",), None
+    fresh = staticmethod(lambda n: True)
+    pages = 100
+
+    def __init__(self, net, cfg, db):
+        self.n = 0
+
+    def find(self, t):
+        i = t["offset"]
+        return ([{"key": f"http://x/{t['field']}/{t['query']}/{i + k}" if self.fresh(i + k) else "http://x/same",
+                  "title": "t", "license": ""} for k in range(10)], i + 10 if i + 10 < self.pages * 10 else None)
+
+    def fetch(self, cand, f):
+        f.write((cand["key"] * 50).encode())
+        return ".pdf", None
+
+
+class Test(unittest.TestCase):
+    def setUp(self):
+        HITS.clear()
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.addCleanup(self.srv.server_close)
+        self.addCleanup(self.srv.shutdown)
+        self.base = f"http://127.0.0.1:{self.srv.server_port}"
+        self.fields = {n: {"name": "분야" + n, "terms": [{"ko": "말" + n, "en": "w", "ja": "j"}]} for n in ("01", "02")}
+        self.cfg = {"roots": [self.dir], "min_free_gb": 0}
+
+    def make(self, adapters, sources=(), **k):
+        db = c.DB(os.path.join(self.dir, "p.db"))
+        self.addCleanup(db.c.close)
+        return c.Collector(self.cfg, self.fields, sources, db, delay=0, adapters=adapters, **k)
+
+    def status(self, col):
+        return {k.replace(self.base, ""): s for k, s in col.db.all("SELECT key, status FROM items")}
+
+    def test_site_dedup_robots_and_resume(self):
+        col = self.make([c.Site], [("01", self.base + "/")])
+        col.run(quiet=True)
+        s = self.status(col)
+        self.assertEqual(s["/a"], "saved")
+        self.assertEqual(s["/secret/x"], "skipped")
+        self.assertNotIn("/secret/x", HITS)
+        self.assertEqual(sorted([s["/f1.pdf"], s["/f2.pdf"]]), ["duplicate", "saved"])
+        self.assertEqual(sorted(s.values()).count("similar") + sorted(s.values()).count("saved"), 3)
+        path = col.db.one("SELECT path FROM items WHERE key LIKE '%/a'")[0]
+        with open(path, encoding="utf-8") as f:
+            doc = f.read()
+        self.assertIn("data:image/png;base64", doc)
+        self.assertNotIn("<script", doc)
+        self.assertTrue(os.path.exists(os.path.join(self.dir, c.FOLDER, "자료목록.csv")))
+        n = len(HITS)
+        self.make([c.Site], [("01", self.base + "/")]).run(quiet=True)
+        self.assertEqual(len(HITS), n, "다시 켜도 같은 주소를 다시 열지 않음")
+
+    def test_saturated_query_stops_then_widens(self):
+        class Dry(Fake):
+            fresh = staticmethod(lambda n: n < 3)
+        col = self.make([Dry])
+        a, t = col.adapters[0], None
+        t, _ = col.next_task("fake")
+        for _ in range(5):
+            col.step(a, t)
+            row = col.db.one("SELECT offset, state FROM tasks WHERE id=?", t["id"])
+            t["offset"] = row[0]
+        self.assertEqual(row, (50, "done"))
+        self.assertEqual(col.db.one("SELECT query FROM tasks WHERE level=1")[0], t["query"] + "+교재")
+
+    def test_dry_widening_ends(self):
+        class Empty(Fake):
+            def find(self, t):
+                return [], None
+        col = self.make([Empty])
+        col.run(quiet=True)
+        self.assertEqual(col.db.one("SELECT MAX(level) FROM tasks")[0], c.DRY_LIMIT)
+
+    def test_fields_balanced(self):
+        class Short(Fake):
+            pages = 4
+        col = self.make([Short], per_field=10)
+        col.run(quiet=True)
+        self.assertEqual(col.db.counts(), {"01": 10, "02": 10})
+
+    def test_host_rests_then_excluded(self):
+        col = self.make([Fake])
+        host = self.base[7:]
+        for strike in range(1, c.STRIKES + 1):
+            for _ in range(c.FAIL_LIMIT - 1):
+                with self.assertRaises(ConnectionError):
+                    col.net.get(self.base + "/boom")
+            with self.assertRaises(c.Resting):
+                col.net.get(self.base + "/boom")
+            self.assertEqual(col.db.one("SELECT strikes FROM hosts WHERE host=?", host)[0], strike)
+            col.db.run("UPDATE hosts SET until=0")
+        with self.assertRaises(c.Resting):
+            col.net.get(self.base + "/a")
+
+    def test_storage_moves_on_and_never_writes_to_missing_nas(self):
+        self.cfg["roots"] = [os.path.join(self.dir, "없는나스"), self.dir]
+        col = self.make([Fake])
+        self.assertEqual(col.storage(), self.dir)
+        self.cfg["roots"].pop()
+        with self.assertRaises(c.NoStorage) as e:
+            col.storage()
+        self.assertFalse(e.exception.full)
+        self.cfg.update(roots=[self.dir], min_free_gb=10 ** 9)
+        with self.assertRaises(c.NoStorage) as e:
+            col.storage()
+        self.assertTrue(e.exception.full)
+
+    def test_field_file(self):
+        f = c.load_fields(os.path.join(c.HERE, "fields.txt"))
+        self.assertEqual(len(f), 36)
+        self.assertTrue(all(len(x["terms"]) >= 6 for x in f.values()))
+        self.assertTrue(all(n in f for n, _ in c.load_sources(os.path.join(c.HERE, "sources.txt"))))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,6 @@
+# 통째로 둘러볼 사이트. "분야번호 주소" 형식으로 한 줄에 하나씩 추가하세요.
+# 같은 사이트 안에서만 움직이고, 그 사이트의 수집 규칙(robots.txt)을 지킵니다.
+13 https://www.origami-resource-center.com/
+05 https://woodgears.ca/
+15 https://www.freesewing.org/
+20 https://nchfp.uga.edu/
