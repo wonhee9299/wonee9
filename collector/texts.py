@@ -11,13 +11,28 @@ import zipfile
 import collector as c
 
 QUERY = """SELECT url,field,term,title,source FROM (
-  SELECT *, ROW_NUMBER() OVER (PARTITION BY field ORDER BY rowid) n FROM entries WHERE source=? AND done=0)
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY field ORDER BY later(title), rowid) n FROM entries WHERE source=? AND done=0)
   ORDER BY n, field LIMIT 200"""        # 분야를 번갈아 가며
+
+# 기술 이름이 우연히 들어갔을 뿐인 책(여행기, 전쟁사, 소설, 연차보고서). 버리지 않고 맨 나중에 받음
+OFF = re.compile(r"\b(narrative|voyages?|travels|journey|journal of (a|my|the)|adventures?|cannibals|expedition|explorations?|poems?|poetry|stories|tales|"
+                 r"folk-?lore|sermons?|theology|gospel|bible|church history|memoirs?|biography|autobiography|letters of|recollections|reminiscences|"
+                 r"history of the (war|world|nineteenth|united|city|county|town)|the war|civil war|world war|congress|annual report|report of the|proceedings|"
+                 r"eugenics|comedia|golfe|survey of the|geological|coasts?|dances? of death|laws of|amtliche mitteilungen|voa radio script|dx listening digest|boundary monuments|census|directory|"
+                 r"roman|voyage|histoire|geschichte|reise|gedichte)\b", re.I)
+SKILL = re.compile(r"\b(practical|manual|how to|guide|hand-?book|instructions?|instructor|treatise|lessons?|course|textbook|text-book|making|made easy|self-taught|"
+                   r"beginners?|cook(ery|ing|book)?|recipes?|receipts|patterns?|projects|workshop|repair\w*|construction|technique|methods?|principles|"
+                   r"art of|elements of|elementary|students?|apprentices?|craft\w*|encyclop\w+|cyclop\w+|dictionary|drill)\b", re.I)
+
+
+def later(title):
+    return int(bool(OFF.search(title or "")) and not SKILL.search(title or ""))
 
 
 def main(minutes):
     data = os.environ.get("DATA_DIR", c.HERE)
     db = sqlite3.connect(os.path.join(data, "catalog.db"), check_same_thread=False, timeout=60)
+    db.create_function("later", 1, later, deterministic=True)
     net = c.Net(c.DB(os.path.join(tempfile.mkdtemp(), "net.db")), 0.7)
     end, lock, count = time.time() + minutes * 60, threading.Lock(), {"saved": 0, "none": 0}
     path = os.path.join(data, time.strftime("books_%Y%m%d%H%M%S.zip"))
