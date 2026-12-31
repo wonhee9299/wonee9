@@ -1,5 +1,6 @@
 """PC 없이 GitHub 서버에서 네이버 자료 주소만 확보. 하루 몫을 다 쓰거나 시간이 되면 끝남."""
 import os
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -51,6 +52,15 @@ def main(minutes):
         print("오류:", bad[-3:])
     h.db.c.execute("PRAGMA journal_mode=DELETE")
     h.db.c.close()
+    videos = []
+    try:
+        cat = sqlite3.connect(os.path.join(cfg["data"], "catalog.db"), timeout=60)
+        videos = cat.execute("SELECT field,term,title,license FROM entries WHERE source='youtube'").fetchall()
+        cat.close()
+    except sqlite3.Error:
+        pass
+    found = h.learn(videos)
+    print("새로 배운 검색어:", ", ".join(w for ws in found.values() for w in ws) or "없음")
     print(f"마지막 간격 {h.delay:.2f}초")
     if bad and not h.finished:                      # 저장한 뒤에 실패로 표시하기 위한 쪽지
         with open(os.path.join(cfg["data"], "incomplete"), "w", encoding="utf-8") as f:

@@ -62,6 +62,7 @@ class Links:
         CREATE TABLE IF NOT EXISTS queries(id INTEGER PRIMARY KEY, field TEXT, term TEXT, kind TEXT, query TEXT,
           level INT, start INT DEFAULT 1, rank INT, done INT DEFAULT 0, UNIQUE(field, kind, query));
         CREATE INDEX IF NOT EXISTS i_rank ON queries(done, rank, id);
+        CREATE TABLE IF NOT EXISTS learned(phrase TEXT PRIMARY KEY, field TEXT, day TEXT);
         CREATE TABLE IF NOT EXISTS calls(day TEXT PRIMARY KEY, n INT);
         """)
 
@@ -92,7 +93,10 @@ class Harvester:
         rows = [(num, t["ko"], kind, f"{t['ko']} {w}".strip(), level, level)
                 for level, w in enumerate(WIDEN) for kind in KINDS for num, f in fields.items() for t in f["terms"]]
         # 세부 기술의 첫 결과를 가장 먼저(rank -1) 받음
-        details = cfg.get("details", {})
+        details = {f: list(ws) for f, ws in cfg.get("details", {}).items()}
+        for phrase, field in self.db.all("SELECT phrase, field FROM learned"):     # 스스로 배운 검색어
+            details.setdefault(field, []).append(phrase)
+        self.known = [w for ws in details.values() for w in ws] + [t["ko"] for f in fields.values() for t in f["terms"]]
         DETAILS.update(w for ws in details.values() for w in ws)
         rows += [(num, w, kind, f"{w} {x}".strip(), level, level or -1) for level, x in enumerate(DETAIL_WIDEN)
                  for kind in KINDS for num, ws in details.items() for w in ws]
@@ -178,6 +182,18 @@ class Harvester:
             with self.lock:
                 self.busy.discard(qid)
         return 0
+
+    def learn(self, more=()):
+        """오늘까지 모은 제목에서 새 기술 이름을 배워 둠. 다음 실행부터 검색에 쓰임."""
+        import learn
+        titles = [(f, t, title, learn.place(u)) for f, t, title, u in
+                  self.db.all("SELECT field,term,title,url FROM links WHERE done=0") if t in DETAILS]
+        found = learn.learn(titles + list(more), self.known)
+        day = datetime.datetime.now(KST).strftime("%Y-%m-%d")
+        for f, ws in found.items():
+            for w in ws:
+                self.db.run("INSERT OR IGNORE INTO learned VALUES(?,?,?)", w, f, day)
+        return found
 
     def counts(self):
         total, left = self.db.all("SELECT COUNT(*), COALESCE(SUM(done=0 AND kind!='cafearticle'),0) FROM links")[0]

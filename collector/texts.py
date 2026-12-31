@@ -1,0 +1,95 @@
+"""저작권이 끝났거나 공개 라이선스인 옛 책의 글자 본문을 받아 books_날짜.zip 에 모음."""
+import os
+import re
+import sqlite3
+import sys
+import tempfile
+import threading
+import time
+import zipfile
+
+import collector as c
+
+QUERY = """SELECT url,field,term,title,source FROM (
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY field ORDER BY rowid) n FROM entries WHERE source=? AND done=0)
+  ORDER BY n, field LIMIT 200"""        # 분야를 번갈아 가며
+
+
+def main(minutes):
+    data = os.environ.get("DATA_DIR", c.HERE)
+    db = sqlite3.connect(os.path.join(data, "catalog.db"), check_same_thread=False, timeout=60)
+    net = c.Net(c.DB(os.path.join(tempfile.mkdtemp(), "net.db")), 0.7)
+    end, lock, count = time.time() + minutes * 60, threading.Lock(), {"saved": 0, "none": 0}
+    path = os.path.join(data, time.strftime("books_%Y%m%d%H%M%S.zip"))
+    fields = c.load_fields(os.path.join(c.HERE, "fields.txt"))
+    out = zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9)
+    queue, busy = {"archive": [], "gutenberg": []}, set()
+
+    def next_book(source):
+        with lock:
+            if not queue[source]:
+                queue[source] = [r for r in db.execute(QUERY, (source,)).fetchall() if r[0] not in busy]
+            if queue[source]:
+                r = queue[source].pop(0)
+                busy.add(r[0])
+                return r
+
+    def text(url, source):
+        ident = url.rsplit("/", 1)[1]
+        if source == "gutenberg":
+            return net.get(f"https://gutenberg.pglaf.org/cache/epub/{ident}/pg{ident}.txt", limit=30 * 1024 ** 2)[0]
+        base = f"https://archive.org/download/{ident}/"
+        try:
+            return net.get(f"{base}{ident}_djvu.txt", limit=30 * 1024 ** 2)[0]
+        except c.Skip as e:
+            if "404" not in str(e):
+                raise
+        files = net.json("https://archive.org/metadata/" + ident + "/files").get("result", [])
+        name = next((x["name"] for x in files if x["name"].endswith("_djvu.txt")), None)
+        if not name:
+            raise c.Skip("글자 본문 없음")
+        return net.get(base + c.up.quote(name), limit=30 * 1024 ** 2)[0]
+
+    def work(source):
+        fails = 0
+        while time.time() < end and fails < 8:
+            r = next_book(source)
+            if not r:
+                return
+            url, field, term, title, _ = r
+            done = 1
+            try:
+                body = text(url, source)
+                if len(body) < 3000 or b"<html" in body[:500].lower():
+                    raise c.Skip("본문이 너무 짧음")
+                name = f"{field}_{fields[field]['name']}/{term}/{c.safe_name(title, url, '.txt')}"
+                with lock:
+                    out.writestr(name, f"제목: {title}\n출처: {url}\n\n".encode() + body)
+                    count["saved"] += 1
+                fails = 0
+            except c.Skip:
+                done, fails = 3, 0
+                count["none"] += 1
+            except Exception as e:
+                fails += 1
+                count["오류"] = f"{type(e).__name__}: {str(e)[:60]}"
+                time.sleep(5)
+                continue
+            with lock:
+                db.execute("UPDATE entries SET done=? WHERE url=?", (done, url))
+                db.commit()
+
+    ts = [threading.Thread(target=work, args=(s,)) for s in ("archive", "archive", "gutenberg")]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    out.close()
+    left = db.execute("SELECT COUNT(*) FROM entries WHERE done=0 AND source IN ('archive','gutenberg')").fetchone()[0]
+    db.close()
+    print(f"옛 책 본문: {count['saved']:,}권 저장, 본문 없는 책 {count['none']:,}, 남은 책 {left:,}, "
+          f"{os.path.getsize(path) / 1e6:.0f}MB {count.get('오류', '')}")
+    if not count["saved"]:
+        os.unlink(path)
+
+
+if __name__ == "__main__":
+    main(float(sys.argv[1]))

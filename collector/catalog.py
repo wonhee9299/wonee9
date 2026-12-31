@@ -13,18 +13,20 @@ import urllib.parse as up
 import collector as c
 import youtube
 
-SOURCES = ("archive", "loc", "gutenberg", "instructables")
+SOURCES = ("archive", "gutenberg", "instructables")     # loc 는 엉뚱한 시집이 많고 자주 막혀 뺌
 
 
 class Catalog:
     def __init__(self, data, fields):
         self.lock = threading.RLock()
-        self.c = sqlite3.connect(os.path.join(data, "catalog.db"), check_same_thread=False)
+        self.c = sqlite3.connect(os.path.join(data, "catalog.db"), check_same_thread=False, timeout=60)
         self.c.executescript("""
         CREATE TABLE IF NOT EXISTS entries(url TEXT PRIMARY KEY, field TEXT, term TEXT, source TEXT, title TEXT,
           lang TEXT, date TEXT, license TEXT, done INT DEFAULT 0);
         CREATE TABLE IF NOT EXISTS finished(job TEXT PRIMARY KEY, at TEXT);
         """)
+        self.c.execute("DELETE FROM entries WHERE source='loc'")
+        self.c.commit()
         self.terms = [(n, t) for n, f in fields.items() for t in f["terms"]]
         self.match = [(n, t["ko"], [re.compile(r"\b" + re.escape(stem(w)) + r"(ing|ings|er|ers|ed|e|s|es)?\b") for w in t["en"].lower().split()])
                       for n, t in self.terms]

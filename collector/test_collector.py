@@ -10,6 +10,7 @@ import unittest
 
 import catalog
 import collector as c
+import learn
 import naver
 import youtube
 
@@ -266,6 +267,13 @@ class Test(unittest.TestCase):
         youtube.run(cat, d, 1, log, lambda: 0, searches=2)
         self.assertEqual(asked[4], ("search", "다", None))
         self.assertEqual(cat.c.execute("SELECT COUNT(*) FROM entries WHERE source='youtube'").fetchone()[0], 14)
+
+    def test_learns_only_repeated_on_topic_phrases(self):
+        t = [("05", f"항목{i % 3}", f"등대기톱 사용 {i} 도브테일 지그 활용", f"채널{i}") for i in range(8)]
+        t += [("30", f"항목{i % 3}", f"육아휴직 급여 {i}", f"채널{i}") for i in range(8)]
+        t += [("05", "항목0", f"한쪽 이야기만 {i}", f"채널{i}") for i in range(8)]
+        self.assertEqual(learn.learn(t, []), {"05": ["도브테일 지그"]})
+        self.assertEqual(learn.learn(t, ["도브테일 지그"]), {})
 
     def test_field_file(self):
         f = c.load_fields(os.path.join(c.HERE, "fields.txt"))
