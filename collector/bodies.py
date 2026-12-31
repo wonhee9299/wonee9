@@ -96,6 +96,10 @@ OTHER = re.compile("치트|공략|GTA|게임|시뮬레이터|챕터|무기|App S
 PROMO = re.compile("수강신청|수강평|커리큘럼|강의 ?소개|최소 ?주문|공급업체|ISBN|옮긴이|저자 ?소개|지은이|출판사|회원가입|무료 체험|구독|요금제|몬스터|인벤토리|경험치|미션|"
                    "아이템|플레이어|특허권|출원|등록료|응시|필기 ?시험|\\$[0-9]|[0-9],[0-9]{3} ?원")
 
+# 기술 문서가 아닌 행정 PDF
+OFFICE = re.compile("예산|결산|계약|입찰|공고|정비구역|정비계획|재개발|재건축|의견청취|회의록|규정|조례|교과과정|교육과정 ?편성|학과도감|모집|채용|심판등록|원산지|FTA|나라살림|"
+                    "직무적성|면접|연차보고|사업보고|시범사업|커리큘럼|안내문|가정통신문|신청서|명단|내역서|과업|제안요청|보도자료|업무계획|행정사무|감사결과|통계연보|장비 ?목록|Q&A")
+
 
 def useful(term, title, text):
     """본문이 충분히 길고, 찾던 기술 이야기를 실제로 하고 있는가."""
@@ -152,7 +156,8 @@ def plan(data, state):
     for u, f, t, title, _ in rows:
         host = up.urlsplit(u).netloc.lower()
         if u not in done and host and not SHOPS.search(host) and not naver.ADS.search(title):
-            hosts[host].append((u, f, t, title))
+            if not (up.urlsplit(u).path.lower().endswith('.pdf') and OFFICE.search(title)):
+                hosts[host].append((u, f, t, title))
     return hosts
 
 
@@ -166,7 +171,7 @@ def main(minutes, threads=64):
     net = c.Net(c.DB(os.path.join(tempfile.mkdtemp(), "net.db")), 2.0)
     net.timeout = 15
     fields = c.load_fields(os.path.join(c.HERE, "fields.txt"))
-    hosts = plan(data, state)
+    hosts, seen = plan(data, state), set()      # 이번에 이미 읽은 주소
     ready, waiting = collections.deque(sorted(hosts, key=lambda h: -len(hosts[h]))), sum(map(len, hosts.values()))
     common = collections.defaultdict(set)       # 사이트마다 되풀이되는 메뉴와 안내 문구
     end, lock, count = time.time() + minutes * 60, threading.Lock(), collections.Counter()
@@ -186,7 +191,9 @@ def main(minutes, threads=64):
         body, ctype, final = net.get(url, limit=MAX_PDF)
         if final != url and not net.allowed(final):
             return "거부", 0, ""
-        pdf = "application/pdf" in ctype or body[:5] == b"%PDF-"
+        pdf = b"%PDF-" in body[:1024]
+        if pdf and OFFICE.search(title):
+            return "행정 문서", 0, ""
         if pdf:
             blob, ext = body, ".pdf"
         elif "html" in ctype:
@@ -234,6 +241,9 @@ def main(minutes, threads=64):
                 if not hosts[host] or time.time() > end:
                     break
                 job = hosts[host].popleft()
+                if job[0] in seen:
+                    continue
+                seen.add(job[0])
                 try:
                     status, size, sha = one(*job)
                 except c.Resting:
