@@ -12,6 +12,7 @@ import time
 import urllib.parse as up
 import zipfile
 
+import catalog
 import collector as c
 import naver
 
@@ -101,7 +102,6 @@ def useful(term, title, text):
 
 def vocabulary(data):
     """(띄어 쓴 낱말들, 분야, 기술 이름). 사이트 안의 다른 글 제목이 어느 기술 이야기인지 알아보는 데 씀."""
-    import catalog
     words = [(w.lower().split(), f, w) for f, ws in catalog.video_words().items() for w in ws]
     table = collections.defaultdict(list)
     for x in sorted((x for x in words if len(x[2].replace(" ", "")) >= 4), key=lambda x: -len(x[2])):
@@ -135,7 +135,7 @@ def related(links, base, vocab):
 def plan(data, state):
     """사이트별로 나눈 할 일. 배우는 글을 먼저, 분야는 고르게."""
     done = {u for (u,) in state.execute("SELECT url FROM pages")}
-    db = sqlite3.connect(os.path.join(data, "naver_links.db"))
+    db = sqlite3.connect(catalog.links_file(), timeout=60)
     rows = db.execute("SELECT url,field,term,title,done FROM links WHERE kind='webkr' AND done IN (0,3)").fetchall()
     db.close()
     random.shuffle(rows)

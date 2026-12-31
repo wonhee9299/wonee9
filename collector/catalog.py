@@ -157,19 +157,27 @@ def stem(w):
     return re.sub(r"(ing|s)$", "", w) if len(w) > 5 and w != "lettering" else w      # letter = 편지
 
 
+def links_file():
+    """읽기용 주소 파일. 네이버 작업이 원본을 쓰는 동안에는 시작 전에 떠 둔 사본을 읽음."""
+    data = os.environ.get("DATA_DIR", c.HERE)
+    copy = os.path.join(data, "links_copy.db")
+    return copy if os.path.exists(copy) else os.path.join(data, "naver_links.db")
+
+
 def video_words():
     """유튜브 검색어: 세부 기술 이름, 분야 기본 말, 네이버 수집에서 스스로 배운 말."""
     words = {f: list(ws) for f, ws in c.load_details(os.path.join(c.HERE, "details.txt")).items()}
     for f, v in c.load_fields(os.path.join(c.HERE, "fields.txt")).items():
         words.setdefault(f, []).extend(t["ko"] for t in v["terms"])
-    path = os.path.join(os.environ.get("DATA_DIR", c.HERE), "naver_links.db")
+    path = links_file()
     if os.path.exists(path):
         db = sqlite3.connect(path, timeout=60)
         try:
             for phrase, f in db.execute("SELECT phrase, field FROM learned"):
                 words.setdefault(f, []).append(phrase)
-        except sqlite3.OperationalError:        # 아직 배운 말이 없음
-            pass
+        except sqlite3.OperationalError as e:
+            if "no such table" not in str(e):   # 아직 배운 말이 없을 때만 넘어감
+                raise
         db.close()
     return words
 
