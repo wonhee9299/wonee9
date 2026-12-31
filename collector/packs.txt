@@ -95,7 +95,6 @@ libretexts.org_en_med.zim https://download.kiwix.org/zim/libretexts/libretexts.o
 trueprepper.com_en_all.zim https://download.kiwix.org/zim/other/trueprepper.com_en_all_2026-05.zim
 milneopentextbooks.org_en_all.zim https://download.kiwix.org/zim/zimit/milneopentextbooks.org_en_all_2026-11.zim
 medlineplus.gov_en_all.zim https://download.kiwix.org/zim/zimit/medlineplus.gov_en_all_2025-01.zim
-mdwiki_en_all_maxi.zim https://download.kiwix.org/zim/other/mdwiki_en_all_maxi_2026-12.zim
 open-textbook-library_en_all.zim https://download.kiwix.org/zim/other/open-textbook-library_en_all_2026-11c.zim
 gutenberg_en_lcc-m.zim https://download.kiwix.org/zim/gutenberg/gutenberg_en_lcc-m_2026-03.zim
 mutopiaproject.org_en_all.zim https://download.kiwix.org/zim/zimit/mutopiaproject.org_en_all_2026-11.zim
@@ -103,3 +102,4 @@ armypubs_en_all.zim https://download.kiwix.org/zim/zimit/armypubs_en_all_2024-12
 gutenberg_en_lcc-r.zim https://download.kiwix.org/zim/gutenberg/gutenberg_en_lcc-r_2026-03.zim
 gutenberg_en_lcc-g.zim https://download.kiwix.org/zim/gutenberg/gutenberg_en_lcc-g_2026-03.zim
 gutenberg_en_lcc-n.zim https://download.kiwix.org/zim/gutenberg/gutenberg_en_lcc-n_2026-03.zim
+mdwiki_en_all_maxi.zim https://download.kiwix.org/zim/other/mdwiki_en_all_maxi_2026-12.zim
