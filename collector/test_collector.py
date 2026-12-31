@@ -302,6 +302,28 @@ class Test(unittest.TestCase):
         self.assertFalse(bodies.useful("주먹장 맞춤", "주먹장 맞춤 강좌", body + "접수일시 수강료 신청자수"))
         self.assertFalse(bodies.useful("옻칠 순서", "옻칠", body))
 
+    def test_whole_site_page(self):
+        import sites
+        page = ("<title>Box</title><nav><img src=/n.jpg></nav><h2>Cut</h2><p>" + "Cut the board slowly along the marked line with a sharp saw. " * 20 + "</p><img src=/logo.png>"
+                "<img src='data:x' data-src=/step1.jpg><p>" + "Then glue both parts and clamp them until the next day. " * 5 + "</p><p>" + "Sand the edges with fine paper and add two coats of oil. " * 3 + "</p>"
+                "<h3>Related posts</h3><p>Other things</p>")
+        title, blocks, _ = sites.rich(page)
+        self.assertEqual([b for b in blocks if b[0] == "\0"], ["\0/step1.jpg"])
+        kept = sites.trim(blocks)
+        self.assertTrue(sites.good(sites.plain(kept)) and "Related" not in sites.plain(kept) and kept[0] == "\1Cut")
+        net = unittest.mock.Mock(get=lambda u, **k: (b"\xff\xd8" + b"x" * 5000, "image/jpeg", u))
+        doc, n = sites.document(net, title, "출처: x", kept, "https://x.com/a/")
+        self.assertEqual((n, doc.count(b"data:image/jpeg")), (1, 1))
+        self.assertLess(doc.index(b"Cut the board"), doc.index(b"data:image"))
+        only = sites.re.compile("^/howto")
+        self.assertTrue(sites.wanted("https://www.x.com/howto/box", "x.com", only))
+        for bad in ("https://y.com/howto/box", "https://x.com/howto/tag/box", "https://x.com/news/1", "https://x.com/howto/a.jpg"):
+            self.assertFalse(sites.wanted(bad, "x.com", only), bad)
+        rows = sites.load(os.path.join(c.HERE, "sites.txt"))
+        self.assertGreater(len(rows), 200)
+        self.assertEqual(len({x[1] for x in rows}), len(rows))
+        self.assertTrue({x[0] for x in rows} <= set(c.load_fields(os.path.join(c.HERE, "fields.txt"))))
+
     def test_harvest_runs_to_the_end(self):
         import harvest
         env = {"NAVER_CLIENT_ID": "x", "NAVER_CLIENT_SECRET": "x", "DATA_DIR": self.dir}

@@ -7,6 +7,7 @@
 import argparse
 import base64
 import csv
+import gzip
 import hashlib
 import html
 import json
@@ -256,7 +257,12 @@ class Net:
                     expected = r.headers.get("Content-Length")
                     if expected and expected.isdigit() and size < int(expected):
                         raise ConnectionError("받다가 끊김")
-                    result = b"".join(chunks), r.headers.get("Content-Type", ""), r.geturl()
+                    body, packed = b"".join(chunks), (r.headers.get("Content-Encoding") or "").lower()
+                    if packed in ("gzip", "x-gzip") and body[:2] == b"\x1f\x8b":
+                        body = gzip.decompress(body)
+                    elif packed not in ("", "identity", "gzip", "x-gzip"):      # 부탁하지 않은 압축은 글자가 깨짐
+                        raise Skip("읽을 수 없는 압축")
+                    result = body, r.headers.get("Content-Type", ""), r.geturl()
                 self._ok(host)
                 return result
             except urllib.error.HTTPError as e:

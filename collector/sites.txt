@@ -1,0 +1,238 @@
+# 통째로 모을 전문 사이트. "분야번호 주소 [이 말이 든 주소만]". 번호 뒤에 * 를 붙이면 그림도 함께 저장.
+# 한 줄 추가하면 다음 실행부터 자동으로 모읍니다. 수집을 거부한 사이트는 알아서 건너뜁니다.
+01* www.diydoctor.org.uk ^/(projects|blog|diy-how-to-type|tips|[\w-]+\.html?$)
+01* www.diynot.com ^/(pages|insights|electrics|decorating)
+01* www.familyhandyman.com ^/(article|project|list)/
+01* www.hometips.com ^/(repair-fix|diy-how-to|how-it-works|articles)/
+01 www.naturalhandyman.com
+01* www.thisoldhouse.com
+01 www.nps.gov/orgs/1739 (?i:preservation-brief|tech-note|orgs/1739|crps/tps)
+02* www.addicted2decorating.com
+02* www.remodelaholic.com ^/(?!web-stories|cloud)
+02* www.sawdustgirl.com
+03 www.do-it-yourself-help.com
+03* www.electrical101.com
+03 www.electronics-tutorials.ws
+03* www.electricaltechnology.org
+03 www.achrnews.com ^/(articles|blogs)/.*(?i:how|troubleshoot|install|repair|service|basic|guide|charg|leak|diagnos|wiring|duct|maint)
+04 www.buildingscience.com ^/(documents|project)
+04 www.concretenetwork.com ^/(?!contractor)
+04 www.gobrick.com ^/(resources|learn)
+04 www.strawbale.com ^/(?!shop|about)
+04 theconstructor.org ^/(?!tag)
+05* woodgears.ca
+05* www.instructables.com
+05 www.wood-database.com
+05 www.woodcraft.com ^/blogs/
+05* www.woodworkersinstitute.com ^/(?!listing|membership)
+05 mokuzaikako.com ^/(species|faq|works)
+05* blog.lostartpress.com
+06 weldguru.com
+06 www.foundrymag.com ^/(issues-and-ideas|melt-pour|molds-cores|finishing|simulation)
+06* www.weldingtipsandtricks.com
+06 www.backyardmetalcasting.com
+06 www.anvilfire.com
+07 www.2carpros.com ^/(articles|questions)/
+07 www.bhi.co.uk ^/blog
+07* www.clockworks.com ^/(posts|clock-repair)/
+07* www.sheldonbrown.com ^/(?!org)
+07 www.yesterdaystractors.com ^/articles
+08 developer.mozilla.org ^/ko/
+08* learn.adafruit.com ^/(?!assets|users|guides)
+08* randomnerdtutorials.com
+08* learn.sparkfun.com ^/tutorials
+09* help.prusa3d.com ^/(guide|article|en)
+09* www.simplify3d.com ^/resources
+09 openscad.org
+09* www.cadtutor.net ^/tutorials
+10* willkempartschool.com ^/(?!product)
+10* www.drawinghowtodraw.com ^/stepbystepdrawinglessons|^/20
+10* www.watercolorpainting.com
+10 www.explore-drawing-and-painting.com
+11 www.creativebloq.com ^/how-to|/how-to|tutorial
+11 www.smashingmagazine.com ^/20
+11 docs.krita.org ^/(ko|en)/
+11 docs.gimp.org/3.0/ko ^/3.0/ko/
+11 practicaltypography.com
+12 candlewic.com ^/learn
+12 digitalfire.com ^/(glossary|material|article|recipe|trouble|project|temperature|mineral|hazard|property)
+12* www.leatherworker.net ^/forum/topic
+12* www.soapqueen.com ^/(bath-and-body|recipes|magicpod)
+12 ceramicartsnetwork.org ^/(daily|ceramic-recipes|pottery-making)
+12 www.sculpture.org
+13* langorigami.com ^/(crease-pattern|composition|article|lecture|publication)
+13* www.foldnfly.com ^/(?!es|store|lounge)
+13* www.origami-club.com
+13* www.origami-fun.com
+13* www.origami-instructions.com
+13* www.origami-resource-center.com
+13* www.happyfolding.com
+13* www.amazingpaperairplanes.com
+13* www.papertoys.com
+13* www.oriwiki.com
+14* brickarchitect.com ^/(20|guide|parts)
+14 www.ldraw.org ^/(article|help|docs)
+14* thebrickblogger.com ^/20
+14* www.building-model-boats.com
+14* www.finescale.com ^/(how-to|online-extras|kit-reviews)
+14* www.trains.com ^/mrr/(how-to|beginners)
+14* www.flitetest.com ^/blogs
+14* www.holgermatthes.de ^/(bricks|diplom)
+14 www.ipmsusa.org ^/(about|page|journal)
+14 www.nmra.org ^/(?!events|conventions)
+14* www.sariel.pl
+14* www.modelshipbuilder.com
+14 www.themodelmakersresource.co.uk
+14 www.thenrg.org
+14 modelingmadness.com
+14 www.scalemodelnews.com
+14 www.cardmodels.net
+15* freesewing.eu ^/(docs|designs|blog)
+15* seamwork.com ^/(sewing-tutorials|fabric-guides|creativity|articles)
+15* so-sew-easy.com
+15* www.burdastyle.com ^/(?!sewing-patterns|single-issues).*(?i:how|sew|tutorial|techni|zip|seam|pocket|collar|sleeve|learn|diy|instruction)
+15* www.craftsy.com ^/post
+15* www.sewguide.com
+15* oliverands.com ^/community
+16* maiwahandprints.blogspot.com
+16* techknitting.blogspot.com
+16* www.crochetspot.com ^/(?!tag|author|category)
+16* www.needlenthread.com
+16* rsnstitchbank.org
+16 www2.cs.arizona.edu/patterns/weaving patterns/weaving
+16* www.wildcolours.co.uk
+17 labmuffin.com
+17* www.hairfinder.com ^/(hair|tips|howto|glossary|perm|hairquestions)
+17* www.nailsmag.com ^/(articles|blogposts)/.*(?i:how|tip|step|technique|demo|guide|apply|gel|acryl|art)
+18* www.10000recipe.com ^/recipe
+18* www.justonecookbook.com
+18* www.koreanbapsang.com ^/(?!web-stories)
+18* www.mykoreankitchen.com
+19 howtobrew.com
+19* sallysbakingaddiction.com
+19 www.baristahustle.com ^/(?!find-a-coach|product|posters|education-products)
+19 www.homebrewersassociation.org ^/(homebrew-recipe|zymurgy-article|how-to-brew|tutorials|top-50)
+19* www.joyofbaking.com ^/(?!printpages)
+19* www.kingarthurbaking.com ^/(blog|recipes|learn|pro)/
+19* www.theperfectloaf.com
+20 cheesemaking.com ^/(blogs|pages)
+20* www.meatsandsausages.com
+20 www.culturesforhealth.com ^/(blogs|pages)
+20* www.healthycanning.com
+20 www.masontops.com ^/blogs
+20 nchfp.uga.edu
+21 www.umass.edu/agriculture-food-environment ^/agriculture-food-environment/
+21 content.ces.ncsu.edu
+21 ask.ifas.ufl.edu ^/publication
+21 extension.psu.edu
+21 extension.umn.edu ^/(?!about|event|community|4-h)
+21 www.pfaf.org ^/(?i:user)/Plant
+21 plants.ces.ncsu.edu ^/plants/[\w-]+/$
+21* www.epicgardening.com ^/(?!products|collections|pages)
+21* www.gardeningknowhow.com
+21 www.rhs.org.uk ^/(advice|education-learning|science|disease|biodiversity|vegetables|fruit)
+21 www.almanac.com ^/(plant|gardening)
+22* www.animatedknots.com
+22* www.netknots.com ^/(rope_knots|fishing_knots|fly-tying|application|other-knots)
+22 www.ropebook.com
+22 www.saltstrong.com ^/(articles|fishing-tip)
+22* www.scoutpioneering.com
+22* www.primitiveways.com
+22 www.wilderness-survival.net
+23* digital-photography-school.com
+23* photographylife.com ^/(?!comparison|lenses|news|reviews|photo-spots|category)
+23* www.alternativephotography.com ^/(?!tag|ngg_tag|category|gallery|directory)
+23 www.soundonsound.com ^/(techniques|sound-advice|glossary)
+23 manual.audacityteam.org
+23 manual.ardour.org/toc
+23 docs.obsproject.com
+24 www.drummerworld.com ^/(articles|drummers)
+24* www.yamaha.com/en/musical_instrument_guide musical_instrument_guide
+24* www.frets.com
+24* www.liutaiomottola.com
+24 www.musictheory.net ^/lessons
+25* judoinfo.com
+25 www.swimsmooth.com
+26* www.cnccookbook.com
+26 www.littlemachineshop.com ^/(pages|blogs)|Info
+26* www.mini-lathe.com
+26 www.reliabilityweb.com ^/(?!directory|terms|jobs)
+26 www.efunda.com
+26 www.engineersedge.com
+26 www.lathes.co.uk
+27 www.boatus.com ^/expert-advice
+27 www.constructionequipment.com ^/(equipment-maintenance|earthmoving|lifting)
+27 www.faa.gov (?i:handbook|manual)
+28* www.builditsolar.com ^/(Projects|Experimental|References|SiteSurvey)
+28 www.compostguy.com
+28* www.motherearthnews.com ^/(diy|homesteading|organic-gardening|real-food|sustainable-living|renewable-energy)
+28 www.energy.gov/energysaver ^/energysaver
+28* journeytoforever.org
+28* www.otherpower.com
+29 www.hse.gov.uk
+29 www.nde-ed.org
+29 www.osha.gov ^/(etools|safety-management|laws-regs/regulations|publications)|(?i:guide)
+30 www.caregiver.org ^/(resource|caregiver-resources)
+31* backyardbeekeeping.iamcountryside.com
+31 scientificbeekeeping.com
+31 www.aspca.org ^/(pet-care|animal)
+31 www.backyardchickens.com ^/articles
+31 www.merckvetmanual.com ^/(?!es-us|multimedia|authors)
+31 www.thecattlesite.com ^/(articles|diseaseinfo)
+31 www.thepigsite.com ^/(articles|disease|pig-management|genetics|anatomy)
+31 www.thepoultrysite.com ^/(articles|disease|knowledge)
+31 www.dave-cushman.net
+32 www.cleaninginstitute.org ^/(cleaning-tips|understanding-products)
+32 www.cleanipedia.com ^/(gb|za|us|ph)/
+32 www.fabriclink.com
+33 encykorea.aks.ac.kr ^/Article
+33 folkency.nfm.go.kr
+33 kougeihin.jp ^/(craft|kouboten)
+33* woodblock.com
+33 www.buildingconservation.com ^/articles
+33 www.regia.org ^/research
+33 cool.culturalheritage.org
+33 www.getty.edu/publications ^/publications
+33 www.iccrom.org ^/(publication|resources|courses)
+33* chineseknotting.org
+33 www.canada.ca/en/conservation-institute conservation-institute
+33 www.medieval-baltic.us
+33* www.larsdatter.com
+34 nontoxic-print.com
+34 www.polymetaal.nl ^/contents/en
+34 www.prepressure.com
+34 www.screenprinting.com ^/(blogs|pages)
+34 www.briarpress.org
+34 www.circuitousroot.com
+34* www.ibookbinding.com
+34 www.philobiblon.com
+34* paperslurry.com
+34 www.signs101.com ^/threads
+34 www.alembicpress.com
+35 geology.com ^/(?!store|world|satellite|state-map)
+35 rockseeker.com ^/(?!puzzles|can-you)
+35 www.gem-a.com ^/(gem-hub|publications|faq)
+35 www.gemrockauctions.com ^/learn
+35 www.gemstones-guide.com
+35 www.gia.edu ^/(gems-gemology|gia-news-research|gem-education|FAQ|[\w-]+$)
+35* www.jewelrymakingjournal.com
+35 www.rockngem.com
+35* www.ultratec-facet.com ^/(?!product|tucson|about|home)
+35* www.nancylthamilton.com
+35 www.gemologyproject.com
+35 www.gemologyonline.com
+35 www.lapidaryforum.net
+35 www.sheltech.net
+35 www.silversmithing.com
+36* props.eric-hart.com ^/(how-to|features|reprints|resources|showcases)
+36 www.costumes.org
+36 www.hstech.org ^/(how-to|teaching|books|parkers)
+36* www.kamuicosplay.com ^/(project|20|[\w-]+/$)
+36 www.makeup-fx.com ^/(?!webshop|album)
+36* www.punishedprops.com ^/20
+36 stopmotionmagazine.com ^/(?!tag|event|product|category)
+36* www.volpinprops.com
+36 www.theatrecrafts.com
+36* www.smooth-on.com ^/(howto|tutorials|support|page)
+36 www.stagebeauty.net
+36 www.demodecouture.com
