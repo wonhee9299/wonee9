@@ -2,6 +2,7 @@
 마지막까지 받아 크기가 맞을 때만 "이름.ok"(크기, sha256, 주소)를 남김. 합치기: cat 이름.part-* > 이름"""
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import time
@@ -10,6 +11,26 @@ import urllib.request
 UA = {"User-Agent": "skill-archive-collector/1.0"}
 PART = int(os.environ.get("PART", 1900 * 1024 ** 2))
 UPLOAD = os.environ.get("UPLOAD", "gh release upload packs --clobber").split()
+
+
+SLOW, WATCH = float(os.environ.get("SLOW", 8e6)), float(os.environ.get("WATCH", 45))      # 이보다 느리면(초당 바이트) 다른 서버로
+
+
+class Slow(OSError):
+    pass
+
+
+def mirrors(url):
+    """Kiwix 가 알려 주는 같은 파일의 다른 서버들과 원본 검증값."""
+    if "download.kiwix.org" not in url:
+        return [url], None
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url + ".meta4", headers=UA), timeout=60) as r:
+            text = r.read(1 << 20).decode("utf-8", "replace")
+    except OSError:
+        return [url], None
+    sha = re.search(r'<hash type="sha-256">([0-9a-f]{64})</hash>', text)
+    return re.findall(r"<url location[^>]*>(https://[^<]+)</url>", text) or [url], sha and sha[1]
 
 
 def upload(path):
@@ -31,15 +52,18 @@ def main(name, url):
             if wait is None:
                 raise SystemExit(f"접속 실패 {name}: {e}")
             time.sleep(wait)
+    servers, want = mirrors(url)
+    turn, patience = 0, len(servers) * 2 if len(servers) > 1 else 0      # 모두 느리면 그냥 받음
     sha, pos, part, fails, out = hashlib.sha256(), 0, 0, 0, None
     while pos < size:
         try:
-            req = urllib.request.Request(url, headers={**UA, "Range": f"bytes={pos}-"})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            req = urllib.request.Request(servers[turn % len(servers)], headers={**UA, "Range": f"bytes={pos}-"})
+            with urllib.request.urlopen(req, timeout=25) as r:
                 if r.status != 206 and pos:
                     raise OSError("이어받기를 지원하지 않는 서버")
                 if r.headers.get("Content-Range", f"/{size}").rsplit("/", 1)[1] != str(size):
                     raise SystemExit("받는 도중 원본이 바뀜")
+                began, first = time.time(), pos
                 while pos < size:
                     if out is None:
                         path = f"{name}.part-{chr(97 + part // 26)}{chr(97 + part % 26)}"
@@ -55,12 +79,24 @@ def main(name, url):
                         out = None
                         part += 1
                         upload(path)
+                        began, first = time.time(), pos
+                    spent = time.time() - began
+                    if patience and spent > WATCH:
+                        if (pos - first) / spent < SLOW:
+                            patience -= 1
+                            raise Slow(f"느림({(pos - first) / spent / 1e6:.1f}MB/초)")
+                        began, first = time.time(), pos
+        except Slow as e:                   # 고장이 아니라 느릴 뿐이라 쉬지 않고 옮김
+            turn += 1
+            print(f"{name} {pos / 1e6:,.0f}/{size / 1e6:,.0f}MB 에서 {e}, 다른 서버로 이어서", flush=True)
         except OSError as e:
-            fails += 1
+            fails, turn = fails + 1, turn + 1
             print(f"{name} {pos / 1e6:,.0f}/{size / 1e6:,.0f}MB 에서 {e}, 이어서 다시", flush=True)
             if fails > 8:
                 raise SystemExit(f"포기 {name}")
             time.sleep(5 * fails)
+    if want and sha.hexdigest() != want:
+        raise SystemExit(f"원본 검증값과 다름 {name}")
     with open(name + ".ok", "w") as f:
         f.write(f"{size} {sha.hexdigest()} {url}\n")
     upload(name + ".ok")
