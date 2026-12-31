@@ -99,6 +99,7 @@ PROMO = re.compile("수강신청|수강평|커리큘럼|강의 ?소개|최소 ?�
 # 기술 문서가 아닌 행정 PDF
 OFFICE = re.compile("예산|결산|계약|입찰|공고|정비구역|정비계획|재개발|재건축|의견청취|회의록|규정|조례|교과과정|교육과정 ?편성|학과도감|모집|채용|심판등록|원산지|FTA|나라살림|"
                     "직무적성|면접|연차보고|사업보고|시범사업|커리큘럼|안내문|가정통신문|신청서|명단|내역서|과업|제안요청|보도자료|업무계획|행정사무|감사결과|통계연보|장비 ?목록|Q&A|"
+                    "가계동향조사|사회조사|통계조사|학대|인권|한국어|다문화|비상교재|정답과|공통교재|교재 ?목록|교재 ?정보|교재 ?종합|전공 ?가이드|표준교재|보수교육|민원|보육|수능|연계교재|연구 ?보고|"
                     "대학요람|요람|투자제안|마감재 ?리스트|정오표|일자리정보|지원신청|운영위원회|설계공모|공모전|강의계획서|발간사|개정내용|서면결의|좌표|면허")
 LESSON = re.compile("매뉴얼|메뉴얼|교재|교안|설명서|사용법|시방서|가이드|지침서|안내서|요령|길라잡이|실습|만들기|따라하기|핸드북|기술서|기술자료|도안|manual|guide|handbook", re.I)
 
@@ -107,10 +108,17 @@ def words_of(term):
     return [w.lower() for w in term.split() if w not in ("만들기", "방법", "배우기", "기술")] or [term.lower()]
 
 
+COMMON = set("만들기 방법 배우기 기술 기초 기본 기본기 순서 사용법 제작 계산 관리 실기 원리 조절 연습 자세 초보 입문 종류 선택 읽기 쓰기 보기 하기 고르기 정리 설정 활용 교육 물리 화학 생물 역사 영어 문법 "
+             "안전 서비스 데이터 시험 이론 훈련 측정 검사 분석 계획 작성 만드는 표현 구성 보관 준비 처리 도구 재료 구조 디자인 자연 생활 지도 문화 사회 "
+             "pdf 사용 과정 산업 설명서 고서 표지 유인 창작 평가 위생 전통 전자 장비 레벨 일반 인쇄 화음 미디 tv 판소리 표준 운영 대회 기록 운동 학교 시스템 프로그램 도안 주택 청소".split())
+SKILLS = {w.lower() for t in [t["ko"] for f in c.load_fields(os.path.join(c.HERE, "fields.txt")).values() for t in f["terms"]]
+          + [t for v in c.load_details(os.path.join(c.HERE, "details.txt")).values() for t in v] for w in t.split() if len(w) > 1} - COMMON
+
+
 def good_pdf(term, title):
-    """PDF 는 용량이 커서(한 개가 글 200개만큼) 제목에 찾던 기술이나 교재라는 말이 있을 때만 받음."""
+    """PDF 는 용량이 커서(한 개가 글 200개만큼) 제목에 찾던 기술이 있거나, 다른 기술의 교재일 때만 받음."""
     flat = title.replace(" ", "").lower()
-    return not OFFICE.search(title) and not OTHER.search(title) and (all(w in flat for w in words_of(term)) or bool(LESSON.search(title)))
+    return not OFFICE.search(title) and not OTHER.search(title) and (all(w in flat for w in words_of(term)) or bool(LESSON.search(title)) and any(w in flat for w in SKILLS))
 
 
 def useful(term, title, text):
