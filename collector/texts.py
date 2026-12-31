@@ -38,7 +38,7 @@ def main(minutes):
     path = os.path.join(data, time.strftime("books_%Y%m%d%H%M%S.zip"))
     fields = c.load_fields(os.path.join(c.HERE, "fields.txt"))
     out = zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9)
-    queue, busy = {"archive": [], "gutenberg": []}, set()
+    queue, busy, resumed = {"archive": [], "gutenberg": []}, set(), {}
 
     def next_book(source):
         with lock:
@@ -65,6 +65,23 @@ def main(minutes):
             raise c.Skip("글자 본문 없음")
         return net.get(base + c.up.quote(name), limit=30 * 1024 ** 2)[0]
 
+    def rest(source, book):
+        """사이트가 잠시 쉬라고 하면 그만큼 기다렸다가 더 천천히 이어 받음. 끝날 때까지 쉬어야 하면 False."""
+        with lock:
+            busy.discard(book[0])
+            queue[source].insert(0, book)           # 이 책부터 다시
+        host = "gutenberg.pglaf.org" if source == "gutenberg" else "archive.org"
+        strikes, until = net.db.one("SELECT strikes, until FROM hosts WHERE host=?", host) or (0, 0)
+        if strikes >= c.STRIKES or until >= end:
+            return False
+        with lock:
+            if resumed.get(host) != until:          # 같은 휴식에 여러 일꾼이 걸려도 한 번만 늦춤
+                resumed[host] = until
+                net.delay = min(net.delay * 2, 5)
+                count["쉬었다 이어 받음"] = count.get("쉬었다 이어 받음", 0) + 1
+        time.sleep(max(0, until - time.time()) + 1)
+        return True
+
     def work(source):
         fails = 0
         while time.time() < end and fails < 8:
@@ -82,6 +99,11 @@ def main(minutes):
                     out.writestr(name, f"제목: {title}\n출처: {url}\n\n".encode() + body)
                     count["saved"] += 1
                 fails = 0
+            except c.Resting as e:
+                if rest(source, r):
+                    continue
+                count["오류"] = f"Resting: {e}"
+                return
             except c.Skip:
                 done, fails = 3, 0
                 count["none"] += 1
@@ -101,7 +123,8 @@ def main(minutes):
     left = db.execute("SELECT COUNT(*) FROM entries WHERE done=0 AND source IN ('archive','gutenberg')").fetchone()[0]
     db.close()
     print(f"옛 책 본문: {count['saved']:,}권 저장, 본문 없는 책 {count['none']:,}, 남은 책 {left:,}, "
-          f"{os.path.getsize(path) / 1e6:.0f}MB {count.get('오류', '')}")
+          f"{os.path.getsize(path) / 1e6:.0f}MB "
+          f"{'쉬었다 이어 받음 %d번 ' % count['쉬었다 이어 받음'] if '쉬었다 이어 받음' in count else ''}{count.get('오류', '')}")
     if not count["saved"]:
         os.unlink(path)
 

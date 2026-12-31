@@ -331,6 +331,39 @@ class Test(unittest.TestCase):
             harvest.main(0.01)
         self.assertFalse(os.path.exists(os.path.join(self.dir, "incomplete")))
 
+    def books(self, rest):
+        """archive.org 이 첫 요청에 rest 초 쉬라고 할 때의 결과: (저장된 책 수, 끝난 책 수, 걸린 시간)"""
+        import texts
+        import zipfile
+        db = catalog.Catalog(self.dir, c.load_fields(os.path.join(c.HERE, "fields.txt"))).c
+        for i in range(4):
+            db.execute("INSERT INTO entries(url,field,term,source,title,done) VALUES(?,?,?,?,?,0)",
+                       (f"https://archive.org/details/b{i}", "05", "목공", "archive", f"Practical joinery {i}"))
+        db.commit()
+        asked = []
+
+        def get(net, url, **_):
+            asked.append(url)
+            if len(asked) == 1:
+                net._fail("archive.org", rest)
+            net.check("archive.org")
+            return b"x" * 4000, "", url
+
+        began = time.time()
+        with unittest.mock.patch.dict(os.environ, {"DATA_DIR": self.dir}), unittest.mock.patch.object(c.Net, "get", get):
+            texts.main(0.1)
+        saved = sum(len(zipfile.ZipFile(os.path.join(self.dir, f)).namelist()) for f in os.listdir(self.dir) if f.startswith("books_"))
+        return saved, db.execute("SELECT COUNT(*) FROM entries WHERE done=1").fetchone()[0], time.time() - began
+
+    def test_books_wait_for_a_short_rest(self):
+        saved, done, _ = self.books(1)
+        self.assertEqual((saved, done), (4, 4))
+
+    def test_books_stop_when_the_rest_is_longer_than_the_run(self):
+        saved, done, took = self.books(3600)
+        self.assertEqual((saved, done), (0, 0))
+        self.assertLess(took, 5)
+
     def test_learns_only_repeated_on_topic_phrases(self):
         t = [("05", f"항목{i % 3}", f"등대기톱 사용 {i} 도브테일 지그 활용", f"채널{i}") for i in range(8)]
         t += [("30", f"항목{i % 3}", f"육아휴직 급여 {i}", f"채널{i}") for i in range(8)]
