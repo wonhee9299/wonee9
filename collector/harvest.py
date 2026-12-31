@@ -50,8 +50,6 @@ def main(minutes):
         print(f"  {num}: {n:,}")
     if bad:
         print("오류:", bad[-3:])
-    h.db.c.execute("PRAGMA journal_mode=DELETE")
-    h.db.c.close()
     videos = []
     try:
         cat = sqlite3.connect(os.path.join(cfg["data"], "catalog.db"), timeout=60)
@@ -61,6 +59,9 @@ def main(minutes):
         pass
     found = h.learn(videos)
     print("새로 배운 검색어:", ", ".join(w for ws in found.values() for w in ws) or "없음")
+    h.db.c.execute("PRAGMA journal_mode=DELETE")
+    h.db.c.close()
+    net.db.c.close()
     print(f"마지막 간격 {h.delay:.2f}초")
     if bad and not h.finished:                      # 저장한 뒤에 실패로 표시하기 위한 쪽지
         with open(os.path.join(cfg["data"], "incomplete"), "w", encoding="utf-8") as f:

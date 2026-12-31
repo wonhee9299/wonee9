@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 
 import catalog
 import collector as c
@@ -277,6 +278,13 @@ class Test(unittest.TestCase):
         self.assertFalse(youtube.judge(cat, {"05": ["주먹장 맞춤"]}, "05", "뉴스"))
         self.assertTrue(youtube.judge(cat, {"05": ["주먹장 맞춤"]}, "05", "목수"))
         self.assertEqual(cat.c.execute("SELECT COUNT(*) FROM entries WHERE done=2").fetchone()[0], 95)
+
+    def test_harvest_runs_to_the_end(self):
+        import harvest
+        env = {"NAVER_CLIENT_ID": "x", "NAVER_CLIENT_SECRET": "x", "DATA_DIR": self.dir}
+        with unittest.mock.patch.dict(os.environ, env), unittest.mock.patch.object(naver.Harvester, "step", lambda s: None):
+            harvest.main(0.01)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "incomplete")))
 
     def test_learns_only_repeated_on_topic_phrases(self):
         t = [("05", f"항목{i % 3}", f"등대기톱 사용 {i} 도브테일 지그 활용", f"채널{i}") for i in range(8)]
