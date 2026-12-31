@@ -70,33 +70,47 @@ class Harvester:
                                   "VALUES(?,?,?,?,?,?)", rows)
             self.db.c.commit()
         self.finished = False
+        self.lock, self.busy = threading.Lock(), set()
 
     def step(self):
-        """검색 한 번. 기다려야 하면 그 초를, 아니면 0을 돌려줌."""
+        """검색 한 번. 기다려야 하면 그 초를, 아니면 0을, 다 끝났으면 None 을 돌려줌."""
         quota, display, last = limits()
         now = datetime.datetime.now(KST)
         day = now.strftime("%Y-%m-%d")
-        n = self.db.all("SELECT n FROM calls WHERE day=?", day)
-        if n and n[0][0] >= quota:
-            tomorrow = (now + datetime.timedelta(days=1)).replace(hour=0, minute=1, second=0)
-            return (tomorrow - now).total_seconds()
-        # 모든 분야의 앞쪽 결과부터 받고, 점점 뒤쪽과 넓힌 검색어로 이동
-        q = self.db.all("SELECT id,field,term,kind,query,level,start FROM queries WHERE done=0 AND start<=? "
-                        "ORDER BY rank, id LIMIT 1", last)
-        if not q or (self.trial and self.used >= self.trial):
-            self.finished = True
-            return None
-        qid, field, term, kind, query, level, start = q[0]
-        self.used += 1
-        self.db.run("INSERT INTO calls VALUES(?,1) ON CONFLICT(day) DO UPDATE SET n=n+1", day)
-        d = self.net.json(f"https://openapi.naver.com/v1/search/{kind}.json",
-                          {"query": query, "display": display, "start": start}, self.head, delay=0.15)
-        items = d.get("items", [])
-        new = self.db.add([(self.clean_url(x["link"]), field, term, kind, clean(x["title"]),
-                            clean(x.get("description")), x.get("postdate", "")) for x in items if x.get("link")])
-        nxt = start + display
-        done = len(items) < display or nxt > min(d.get("total", 0), last) or new < len(items) * 0.05
-        self.db.run("UPDATE queries SET start=?, rank=?, done=? WHERE id=?", nxt, level + (nxt - 1) // 100, done, qid)
+        with self.lock:                             # 여러 일꾼이 같은 검색을 집지 않게 함
+            n = self.db.all("SELECT n FROM calls WHERE day=?", day)
+            if n and n[0][0] >= quota:
+                tomorrow = (now + datetime.timedelta(days=1)).replace(hour=0, minute=1, second=0)
+                return (tomorrow - now).total_seconds()
+            if self.trial and self.used >= self.trial:
+                self.finished = True
+                return None
+            # 모든 분야의 앞쪽 결과부터 받고, 점점 뒤쪽과 넓힌 검색어로 이동
+            rows = self.db.all("SELECT id,field,term,kind,query,level,start FROM queries WHERE done=0 AND start<=? "
+                               "ORDER BY rank, id LIMIT ?", last, len(self.busy) + 1)
+            q = next((x for x in rows if x[0] not in self.busy), None)
+            if q is None:
+                if self.busy:
+                    return 1
+                self.finished = True
+                return None
+            self.busy.add(q[0])
+            self.used += 1
+            self.db.run("INSERT INTO calls VALUES(?,1) ON CONFLICT(day) DO UPDATE SET n=n+1", day)
+        qid, field, term, kind, query, level, start = q
+        try:
+            d = self.net.json(f"https://openapi.naver.com/v1/search/{kind}.json",
+                              {"query": query, "display": display, "start": start}, self.head, delay=0.12)
+            items = d.get("items", [])
+            new = self.db.add([(self.clean_url(x["link"]), field, term, kind, clean(x["title"]),
+                                clean(x.get("description")), x.get("postdate", "")) for x in items if x.get("link")])
+            nxt = start + display
+            done = len(items) < display or nxt > min(d.get("total", 0), last) or new < len(items) * 0.05
+            self.db.run("UPDATE queries SET start=?, rank=?, done=? WHERE id=?",
+                        nxt, level + (nxt - 1) // 100, done, qid)
+        finally:
+            with self.lock:
+                self.busy.discard(qid)
         return 0
 
     def counts(self):

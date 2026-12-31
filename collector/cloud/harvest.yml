@@ -1,0 +1,51 @@
+# 새 비공개 저장소의 .github/workflows/ 에 두는 파일
+name: Harvest Naver links
+on:
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: "시험용 최대 호출 수 (0 = 하루 몫 전부)"
+        default: "0"
+  schedule:
+    - cron: "23 15 * * *" # 매일 00:23 KST
+permissions:
+  contents: write
+concurrency:
+  group: harvest
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Restore earlier links
+        run: |
+          mkdir data
+          gh release view links >/dev/null 2>&1 || gh release create links --title "수집한 자료 주소" --notes "자동 저장. 지우지 마세요."
+          last=$(gh release view links --json assets --jq '[.assets[].name|select(startswith("naver_links_"))]|sort|last // empty')
+          if [ -n "$last" ]; then
+            gh release download links -p "$last" -O - | zstd -d -o data/naver_links.db
+          fi
+      - name: Harvest
+        id: harvest
+        env:
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          MAX_CALLS: ${{ inputs.max_calls }}
+          DATA_DIR: data
+        run: python collector/harvest.py 75 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save links
+        run: |
+          python -c "import sqlite3;print(sqlite3.connect('data/naver_links.db').execute('pragma quick_check').fetchone()[0])" | grep -qx ok
+          name="naver_links_$(date -u +%Y%m%d%H%M%S).db.zst"
+          zstd -q -10 -T0 data/naver_links.db -o "$name"
+          gh release upload links "$name"
+          # 새 파일이 올라간 뒤에만, 최근 3개를 남기고 이전 사본을 정리
+          gh release view links --json assets --jq '[.assets[].name|select(startswith("naver_links_"))]|sort|.[:-3][]' |
+            while read -r old; do gh release delete-asset links "$old" -y; done

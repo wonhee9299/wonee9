@@ -182,6 +182,27 @@ class Test(unittest.TestCase):
         self.assertEqual(naver.limits(naver.CUT - day), (20000, 100, 901))
         self.assertEqual(naver.limits(naver.CUT), (4000, 20, 181))
 
+    def test_two_workers_never_repeat_a_search(self):
+        calls = []
+
+        class Net:
+            def json(self, url, params, head, delay):
+                time.sleep(0.002)
+                calls.append((url, params["query"], params["start"]))
+                return {"total": 0, "items": []}
+        self.cfg.update(naver_id="i", naver_secret="s", data=self.dir)
+        h = naver.Harvester(Net(), self.cfg, self.fields, c.clean_url)
+        self.addCleanup(h.db.c.close)
+
+        def work():
+            while h.step() is not None:
+                pass
+        ts = [threading.Thread(target=work) for _ in range(4)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        self.assertEqual(len(calls), len(set(calls)))
+        self.assertEqual(len(calls), 2 * len(naver.KINDS) * len(naver.WIDEN))
+
     def test_naver_blog_body_and_bad_key(self):
         self.cfg.update(naver_id="i", naver_secret="s", data=self.dir)
 
