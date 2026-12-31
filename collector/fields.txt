@@ -1,12 +1,12 @@
 # [번호 분야] 아래에 "한국어 | 영어 | 일본어" 세부 항목. 줄을 추가하면 다음 실행부터 자동으로 수집합니다.
 [01 집수리·시공]
-미장 | plastering | 左官
-도배 | wallpapering | 壁紙
+미장 시공 | plastering | 左官
+도배 시공 | wallpapering | 壁紙
 타일 시공 | tile setting | タイル工事
 장판 바닥재 | floor laying | 床張り
 페인트 도장 | house painting | 塗装
-방수 공사 | waterproofing | 防水工事
-단열 | building insulation | 断熱
+방수 시공 | waterproofing | 防水工事
+단열 시공 | building insulation | 断熱
 창호 | window installation | 建具
 지붕 보수 | roofing | 屋根工事
 집수리 | home repair | 住宅修理
@@ -18,10 +18,10 @@
 가구 배치 | furniture arrangement | 家具配置
 마감재 | interior finishing | 内装仕上げ
 주방 설계 | kitchen planning | 台所設計
-커튼 | curtains draperies | カーテン
+커튼 제작 | curtains draperies | カーテン
 [03 전기·설비]
 전기 배선 | electric wiring | 電気配線
-배관 | plumbing | 配管
+배관 공사 | plumbing | 配管
 난방 설비 | heating ventilation | 暖房設備
 냉동 공조 | refrigeration air conditioning | 冷凍空調
 전동기 | electric motors | 電動機
@@ -30,7 +30,7 @@
 가스 설비 | gas fitting | ガス設備
 [04 건축·조적]
 벽돌 쌓기 | bricklaying | 煉瓦積み
-석공 | stone masonry | 石工
+석공 기술 | stone masonry | 石工
 콘크리트 | concrete construction | コンクリート工事
 목조 주택 | timber framing | 木造建築
 한옥 | hanok | 韓屋
@@ -68,7 +68,7 @@
 시계 수리 | watch repair | 時計修理
 재봉틀 수리 | sewing machine repair | ミシン修理
 엔진 정비 | engine repair | エンジン整備
-노트북 | laptop | ノートパソコン
+노트북 수리 | laptop | ノートパソコン
 스마트폰 수리 | smartphone repair | スマートフォン修理
 [08 전자·코딩]
 전자 회로 | electronic circuits | 電子回路
@@ -84,7 +84,7 @@
 CAD | computer aided design | CAD
 3D 프린팅 | 3d printing | 3Dプリンター
 3D 모델링 | 3d modeling | 3Dモデリング
-도학 | descriptive geometry | 図学
+투상도 | descriptive geometry | 図学
 블렌더 | blender 3d | blender
 레이저 커팅 | laser cutting | レーザー加工
 건축 제도 | architectural drawing | 建築製図
@@ -108,17 +108,17 @@ CAD | computer aided design | CAD
 제품 디자인 | industrial design | 工業デザイン
 문양 | ornament design | 文様
 레터링 | lettering | レタリング
-포스터 | poster design | ポスター
+포스터 디자인 | poster design | ポスター
 장식 디자인 | decorative design | 装飾デザイン
 [12 조형·공예]
-조소 | sculpture modelling | 彫塑
+조소 조각 | sculpture modelling | 彫塑
 도자기 | pottery | 陶芸
 유약 | ceramic glazes | 釉薬
 가죽 공예 | leatherwork | 革細工
 유리 공예 | glassblowing | ガラス工芸
 스테인드글라스 | stained glass | ステンドグラス
-양초 | candle making | キャンドル
-비누 | soap making | 石鹸作り
+양초 만들기 | candle making | キャンドル
+비누 만들기 | soap making | 石鹸作り
 라탄 바구니 | basket making | 籠編み
 한지 공예 | paper making handmade | 和紙
 모자이크 | mosaic | モザイク
@@ -131,12 +131,12 @@ CAD | computer aided design | CAD
 팝업북 | pop-up book | 飛び出す絵本
 종이 오토마타 | paper automata | 紙からくり
 종이 오리기 | paper cutting | 切り紙
-상자 만들기 | cardboard box making | 箱作り
+종이 상자 만들기 | cardboard box making | 箱作り
 종이 비행기 | paper airplane | 紙飛行機
 종이꽃 | paper flowers | ペーパーフラワー
 카드 만들기 | card making craft | カード作り
 [14 레고·모형]
-레고 | lego | レゴ
+레고 조립 | lego | レゴ
 프라모델 | plastic model kit | プラモデル
 모형 제작 | model making | 模型製作
 모형 철도 | model railroad | 鉄道模型
@@ -165,7 +165,7 @@ CAD | computer aided design | CAD
 레이스 | lace making | レース編み
 마크라메 | macrame | マクラメ
 물레 방적 | hand spinning wool | 糸紡ぎ
-펠트 | felting | フェルト
+펠트 공예 | felting | フェルト
 [17 이미용]
 헤어 커트 | hairdressing | 理容
 이발 | barbering | 散髪
@@ -183,17 +183,17 @@ CAD | computer aided design | CAD
 이탈리아 요리 | italian cooking | イタリア料理
 정육 | butchery meat cutting | 食肉処理
 생선 손질 | fish preparation cooking | 魚のさばき方
-소스 | sauces | ソース
-국수 | noodles | 麺
+소스 만들기 | sauces | ソース
+국수 요리 | noodles | 麺
 채식 | vegetarian cooking | 精進料理
 [19 제과제빵·음료]
 제빵 | bread making | 製パン
 제과 | confectionery | 製菓
 케이크 장식 | cake decorating | ケーキ
-초콜릿 | chocolate making | チョコレート
-떡 | rice cake | 餅
+초콜릿 만들기 | chocolate making | チョコレート
+떡 만들기 | rice cake | 餅
 커피 | coffee brewing roasting | コーヒー
-차 | tea preparation | 茶道
+차 우리기 | tea preparation | 茶道
 맥주 양조 | brewing beer | ビール醸造
 포도주 | wine making | ワイン醸造
 칵테일 | cocktails mixed drinks | カクテル
@@ -202,20 +202,20 @@ CAD | computer aided design | CAD
 발효 | fermentation food | 発酵食品
 김치 | kimchi | キムチ
 장 담그기 | soy sauce miso | 醤油 味噌
-치즈 | cheese making | チーズ
+치즈 만들기 | cheese making | チーズ
 훈제 | smoking meat curing | 燻製
 통조림 | canning preserving | 缶詰
-피클 | pickling | 漬物
-잼 | jam jelly preserves | ジャム
+피클 만들기 | pickling | 漬物
+잼 만들기 | jam jelly preserves | ジャム
 건조 식품 | food drying | 乾物
-식초 | vinegar | 酢
+식초 만들기 | vinegar | 酢
 [21 식물·농사]
 텃밭 | vegetable gardening | 家庭菜園
 조경 | landscape gardening | 造園
 분재 | bonsai | 盆栽
 과수 | fruit growing pruning | 果樹栽培
 접목 | grafting plants | 接ぎ木
-온실 | greenhouse | 温室
+온실 재배 | greenhouse | 温室
 버섯 재배 | mushroom cultivation | きのこ栽培
 퇴비 토양 | compost soil | 堆肥
 꽃꽂이 | flower arrangement | 生け花
@@ -223,7 +223,7 @@ CAD | computer aided design | CAD
 농기계 | farm machinery | 農業機械
 [22 야외·생존]
 캠핑 | camping | キャンプ
-매듭 | knots splices | ロープワーク
+매듭 묶기 | knots splices | ロープワーク
 낚시 | fishing angling | 釣り
 응급 처치 | first aid | 応急手当
 생존 기술 | wilderness survival | サバイバル
@@ -239,24 +239,24 @@ CAD | computer aided design | CAD
 조명 촬영 | photographic lighting | 撮影照明
 녹음 | sound recording | 録音
 애니메이션 | animation technique | アニメーション制作
-음향 | audio engineering | 音響
+음향 기술 | audio engineering | 音響
 [24 음악·악기]
-피아노 | piano method | ピアノ教本
-기타 | guitar method | ギター教本
-바이올린 | violin method | バイオリン教本
+피아노 연주 | piano method | ピアノ教本
+기타 연주 | guitar method | ギター教本
+바이올린 연주 | violin method | バイオリン教本
 화성학 | harmony music theory | 和声学
 작곡 | musical composition | 作曲
 노래 발성 | singing voice training | 声楽
-드럼 | drum method | ドラム教本
-플루트 | flute method | フルート教本
+드럼 연주 | drum method | ドラム教本
+플루트 연주 | flute method | フルート教本
 국악 | korean traditional music | 韓国伝統音楽
-오르간 | organ playing | オルガン
+오르간 연주 | organ playing | オルガン
 [25 운동·신체기술]
-체조 | gymnastics | 体操
+기계 체조 | gymnastics | 体操
 수영 | swimming | 水泳
 골프 | golf | ゴルフ
 춤 | dancing | 舞踊
-마술 | magic tricks conjuring | 奇術
+마술 배우기 | magic tricks conjuring | 奇術
 저글링 | juggling | ジャグリング
 요가 | yoga | ヨガ
 근력 운동 | weight training | 筋力トレーニング
@@ -265,19 +265,19 @@ CAD | computer aided design | CAD
 태권도 | taekwondo | テコンドー
 [26 기계·생산]
 기계 가공 | machine shop practice | 機械加工
-선반 | lathe work | 旋盤
-밀링 | milling machine | フライス盤
+선반 가공 | lathe work | 旋盤
+밀링 가공 | milling machine | フライス盤
 CNC | cnc machining | NC加工
 금형 | die making tool | 金型
 유압 | hydraulics | 油圧
 공압 | pneumatics | 空気圧
-기어 | gear cutting | 歯車
+기어 가공 | gear cutting | 歯車
 기계 보전 | machinery maintenance | 設備保全
 [27 중장비·운송]
-지게차 | forklift | フォークリフト
-굴착기 | excavator | 掘削機
-크레인 | crane operation rigging | クレーン
-드론 | drone unmanned aircraft | ドローン
+지게차 운전 | forklift | フォークリフト
+굴착기 운전 | excavator | 掘削機
+크레인 운전 | crane operation rigging | クレーン
+드론 조종 | drone unmanned aircraft | ドローン
 선박 운항 | seamanship | 操船
 트랙터 | tractor operation | トラクター
 항공 정비 | aircraft maintenance | 航空機整備
@@ -285,11 +285,11 @@ CNC | cnc machining | NC加工
 [28 에너지·환경]
 태양광 | solar energy photovoltaic | 太陽光発電
 풍력 | wind power windmill | 風力発電
-보일러 | steam boilers | ボイラー
+보일러 설비 | steam boilers | ボイラー
 수처리 | water treatment | 水処理
 재활용 | recycling | リサイクル
 바이오가스 | biogas | バイオガス
-우물 | well drilling | 井戸
+우물 파기 | well drilling | 井戸
 화목 난로 | wood stove | 薪ストーブ
 [29 측량·검사·안전]
 측량 | surveying | 測量
@@ -304,16 +304,16 @@ CNC | cnc machining | NC加工
 간병 | caregiving elderly | 介護
 육아 | infant care | 育児
 마사지 | massage | マッサージ
-재활 | physical therapy exercises | リハビリ
+재활 운동 | physical therapy exercises | リハビリ
 약초 | medicinal herbs | 薬草
-영양 | nutrition diet | 栄養
+영양학 | nutrition diet | 栄養
 [31 반려동물·축산]
 개 훈련 | dog training | 犬の訓練
 반려동물 미용 | dog grooming | トリミング
 양봉 | beekeeping | 養蜂
 양계 | poultry keeping | 養鶏
 낙농 | dairying | 酪農
-양식 | fish culture aquaculture | 養殖
+어류 양식 | fish culture aquaculture | 養殖
 말 관리 | horse care shoeing | 馬の管理
 가축 사육 | livestock raising | 畜産
 [32 청소·정리·세탁]
@@ -326,20 +326,20 @@ CNC | cnc machining | NC加工
 [33 전통기술·복원]
 옻칠 | lacquer work | 漆工
 자개 | mother of pearl inlay | 螺鈿
-단청 | dancheong | 丹青
+단청 그리기 | dancheong | 丹青
 문화재 복원 | conservation restoration | 文化財修復
 도금 금박 | gilding | 金箔
 고서 복원 | book conservation | 古書修復
-전통 공예 | traditional crafts | 伝統工芸
+전통 공예 기법 | traditional crafts | 伝統工芸
 긴쓰기 | kintsugi | 金継ぎ
 [34 인쇄·제본·간판]
 활판 인쇄 | letterpress printing | 活版印刷
 제본 | bookbinding | 製本
 실크스크린 | screen printing | シルクスクリーン
-간판 | sign painting | 看板
+간판 제작 | sign painting | 看板
 석판 인쇄 | lithography | 石版印刷
 마블링 | paper marbling | マーブリング
-목판 | wood engraving | 木版
+목판 인쇄 | wood engraving | 木版
 [35 보석·감정]
 귀금속 세공 | jewelry making | 彫金
 보석 연마 | gem cutting lapidary | 宝石研磨
@@ -354,7 +354,7 @@ CNC | cnc machining | NC加工
 특수 분장 | stage makeup | 特殊メイク
 인형 제작 | doll making | 人形作り
 인형극 | puppets marionettes | 人形劇
-가면 | mask making | 仮面
+가면 만들기 | mask making | 仮面
 악기 제작 | musical instrument making | 楽器製作
 바이올린 제작 | violin making | バイオリン製作
 무대 조명 | stage lighting | 舞台照明

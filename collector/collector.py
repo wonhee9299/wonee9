@@ -87,6 +87,26 @@ def load_fields(path):
     return fields
 
 
+def load_details(path):
+    """{분야번호: [세부 기술 이름]}"""
+    out = {}
+    for line in read_lines(path):
+        m = re.match(r"\[(\d\d)\] (.+)", line)
+        if m:
+            out[m[1]] = list(dict.fromkeys(x.strip() for x in m[2].split(",") if x.strip()))
+    return out
+
+
+def load_communities(path):
+    """[(붙일 이름, 분야 모음 또는 None)]"""
+    out = []
+    for line in read_lines(path):
+        if "|" in line and not line.startswith("#"):
+            name, nums = [x.strip() for x in line.split("|")]
+            out.append((name, None if nums == "*" else set(nums.split())))
+    return out
+
+
 def load_sources(path):
     rows = []
     for line in read_lines(path):
@@ -178,7 +198,7 @@ class Net:
 
     def _lock(self, host):
         with self.guard:
-            return self.locks.setdefault(host, (threading.Lock(), threading.Semaphore(2)))
+            return self.locks.setdefault(host, (threading.Lock(), threading.Semaphore(8 if host == "openapi.naver.com" else 2)))
 
     def check(self, host):
         row = self.db.one("SELECT strikes, until FROM hosts WHERE host=?", host)
@@ -207,7 +227,7 @@ class Net:
         safe = up.quote(url, safe="%/:=&?~#+!$,;'@()*[]")
         req = urllib.request.Request(safe, headers={"User-Agent": UA, **(headers or {})})
         pace, slots = self._lock(host)
-        with slots:                                 # 한 사이트에 동시에 최대 2개까지만 접속
+        with slots:                                 # 한 사이트에 동시에 최대 2개 (공식 네이버 API만 8개)
             with pace:
                 wait = self.last.get(host, 0) + (self.delay if delay is None else delay) - time.time()
                 if wait > 0:
@@ -563,6 +583,9 @@ class Collector:
         if cfg.get("naver_id") and not adapters:
             self.harvester = naver.Harvester(self.net, cfg, fields, clean_url, trial=80 if per_field else 0)
             self.adapters.append(naver.Naver(self.harvester, fetch_page))
+            for num, words in cfg.get("details", {}).items():
+                for w in words:
+                    self.add_task(num, "naver", "ko", w, w, 0)
         for a in self.adapters:
             for num, fd in fields.items():
                 if a.fields and num not in a.fields:
@@ -879,6 +902,8 @@ def main():
         sys.exit("수집기가 이미 실행 중입니다.")
     cfg = setup_config(os.path.join(a.data, "config.json"))
     cfg["data"] = a.data
+    cfg["details"] = load_details(os.path.join(HERE, "details.txt"))
+    cfg["communities"] = load_communities(os.path.join(HERE, "communities.txt"))
     cfg["naver_id"] = cfg.get("naver_id") or os.environ.get("NAVER_CLIENT_ID", "")
     cfg["naver_secret"] = cfg.get("naver_secret") or os.environ.get("NAVER_CLIENT_SECRET", "")
     if not cfg["naver_id"]:

@@ -2,3 +2,4 @@ config.json
 progress.db*
 __pycache__/
 naver_links.db*
+catalog.db*

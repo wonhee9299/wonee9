@@ -8,8 +8,10 @@ import threading
 import time
 import unittest
 
+import catalog
 import collector as c
 import naver
+import youtube
 
 WORDS = " ".join(f"단어{i}" for i in range(400))
 HITS = []
@@ -171,8 +173,12 @@ class Test(unittest.TestCase):
         for _ in range(len(naver.KINDS) * 2):
             self.assertEqual(h.step(), 0)
         self.assertEqual({(k, p["query"], p["start"]) for k, p in calls},
-                         {(k + ".json", q, 1) for k in naver.KINDS for q in ("말01", "말02")}, "모든 분야의 첫 결과부터")
+                         {(k + ".json", q, 1) for k in naver.KINDS for q in ("말01 방법", "말02 방법")}, "모든 분야의 첫 결과부터")
         self.assertEqual(h.db.all("SELECT DISTINCT title FROM links"), [("제목 &",)])
+        h.db.add([(f"u{i}", "01", "미장 시공", "blog", x, "", "") for i, x in enumerate(
+            ("미장동 아파트 시세", "미장 시공 순서", "우리 동네 이야기"))])
+        self.assertEqual(h.db.all("SELECT url, done FROM links WHERE url LIKE 'u%' ORDER BY url"),
+                         [("u0", 2), ("u1", 0), ("u2", 3)])
         used = h.db.all("SELECT n FROM calls")[0][0]
         self.assertEqual(used, 10)
         h.db.run("UPDATE calls SET n=?", naver.limits()[0])
@@ -181,6 +187,8 @@ class Test(unittest.TestCase):
         day = datetime.timedelta(seconds=1)
         self.assertEqual(naver.limits(naver.CUT - day), (20000, 100, 901))
         self.assertEqual(naver.limits(naver.CUT), (4000, 20, 181))
+        self.assertEqual(naver.limits(datetime.datetime(2027, 1, 2, tzinfo=naver.KST))[0], 24500)
+        self.assertEqual(naver.limits(datetime.datetime(2027, 1, 4, tzinfo=naver.KST))[0], 20000)
 
     def test_two_workers_never_repeat_a_search(self):
         calls = []
@@ -203,6 +211,19 @@ class Test(unittest.TestCase):
         self.assertEqual(len(calls), len(set(calls)))
         self.assertEqual(len(calls), 2 * len(naver.KINDS) * len(naver.WIDEN))
 
+    def test_removed_search_kind_is_skipped(self):
+        class Net:
+            def json(self, url, *a, **k):
+                if "/doc." in url:
+                    raise c.Skip("HTTP 404")
+                return {"total": 0, "items": []}
+        self.cfg.update(naver_id="i", naver_secret="s", data=self.dir)
+        h = naver.Harvester(Net(), self.cfg, self.fields, c.clean_url)
+        self.addCleanup(h.db.c.close)
+        while h.step() is not None:
+            pass
+        self.assertEqual(h.used, 2 * len(naver.WIDEN) * (len(naver.KINDS) - 1) + 5)
+
     def test_naver_blog_body_and_bad_key(self):
         self.cfg.update(naver_id="i", naver_secret="s", data=self.dir)
 
@@ -220,10 +241,40 @@ class Test(unittest.TestCase):
         self.assertTrue(h.finished)
         self.assertIn("키가 맞지 않음", state["네이버 한도"])
 
+    def test_youtube_searches_then_walks_good_channels(self):
+        log, asked = {}, []
+        cat = catalog.Catalog(self.dir, self.fields)
+        self.addCleanup(cat.c.close)
+        self.addCleanup(cat.net.db.c.close)
+
+        def fake(url, q, delay):
+            asked.append((url.rsplit("/", 1)[1], q.get("q") or q.get("playlistId"), q.get("pageToken")))
+            if url.endswith("search"):
+                return {"items": [{"id": {"videoId": f"{q['q']}{i}"}, "snippet": {
+                    "title": "t", "channelId": "UCgood" if i < 3 else "UCrare", "channelTitle": "c"}} for i in range(4)]}
+            r = {"items": [{"snippet": {"title": "u", "resourceId": {"videoId": f"up{q.get('pageToken')}"}}}]}
+            return r if q.get("pageToken") else {**r, "nextPageToken": "2"}
+        cat.net.json = fake
+        d = {"01": ["가"], "02": ["나", "다"]}
+        youtube.run(cat, d, 1, log, lambda: 0)
+        self.assertEqual((asked, log["youtube"]), ([], "열쇠가 없어 건너뜀"))
+        os.environ["YOUTUBE_API_KEY"] = "k"
+        self.addCleanup(os.environ.pop, "YOUTUBE_API_KEY")
+        youtube.run(cat, d, 1, log, lambda: 0, searches=2)
+        self.assertEqual(asked, [("search", "가", None), ("search", "나", None),
+                                 ("playlistItems", "UUgood", None), ("playlistItems", "UUgood", "2")])
+        youtube.run(cat, d, 1, log, lambda: 0, searches=2)
+        self.assertEqual(asked[4], ("search", "다", None))
+        self.assertEqual(cat.c.execute("SELECT COUNT(*) FROM entries WHERE source='youtube'").fetchone()[0], 14)
+
     def test_field_file(self):
         f = c.load_fields(os.path.join(c.HERE, "fields.txt"))
         self.assertEqual(len(f), 36)
         self.assertTrue(all(len(x["terms"]) >= 6 for x in f.values()))
+        d = c.load_details(os.path.join(c.HERE, "details.txt"))
+        self.assertEqual(set(d), set(f))
+        self.assertGreater(sum(map(len, d.values())), 2000)
+        self.assertEqual({n for n, _ in catalog.world_terms()}, set(f))
         self.assertTrue(all(n in f for n, _ in c.load_sources(os.path.join(c.HERE, "sources.txt"))))
 
 

@@ -9,15 +9,41 @@ import time
 
 KST = datetime.timezone(datetime.timedelta(hours=9))
 CUT = datetime.datetime(2027, 1, 25, 16, tzinfo=KST)    # 이때부터 하루 5,000회, 20개씩, 시작 위치 181까지로 축소
-KINDS = ["webkr", "blog", "kin", "doc", "cafearticle"]
-WIDEN = ["", "방법", "교재", "도면", "초보", "기초", "순서", "실패", "주의사항", "자격증", "실기", "장인", "도구", "재료",
-         "수리", "제작 과정", "독학", "강의", "노하우", "원리", "하자"]
+FULL_DAYS = {"2027-01-01", "2027-01-02", "2027-01-03"}   # 뉴스 메일이 쉬는 날은 한도를 거의 다 씀
+KINDS = ["blog", "cafearticle", "kin", "webkr", "doc"]
+WIDEN = ["방법", "교재", "도면", "초보", "기초", "순서", "실패", "주의사항", "자격증", "실기", "장인", "도구", "재료",
+         "수리", "제작 과정", "독학", "강의", "노하우", "원리", "하자", "매뉴얼", "시방서", "NCS 학습모듈", "pdf", ""]     # 아무 말도 안 붙이면 광고가 많아 맨 뒤에 둠
+# 제목에 이런 말이 있으면 광고로 보고 주소만 남김
+DETAIL_WIDEN = ["", "방법", "실패 원인", "순서", "초보", "노하우", "주의사항", "도구", "강좌", "pdf"]
+DETAILS = set()         # 세부 기술 이름. 이름 자체가 기술이라 제목에 있기만 해도 배우는 글로 봄
+ADS = re.compile("시세|매매|전세|월세|실거래|분양|고수의|출동|최저가|쇼핑몰|채용|구인|렌탈|견적|가격비교|매입|업체|홈페이지 제작|"
+                 "추천업체|상담|섭외|대여|창업|할인|이벤트|품절|판매|공고|입찰|모집|설명회|학원|레슨|원데이|체험|후기|응시자격|연봉|"
+                 "비용|가격|전시|축제|공연|여행|맛집")
+GRADE_VERSION = 2       # 분류 기준을 고치면 1 올릴 것. 이미 모은 주소도 다시 분류함
+# 배우는 글에 흔한 말
+LEARN = re.compile("방법|하는 ?법|는 ?법|만들기|만드는|순서|과정|기초|초보|입문|강좌|강의|교재|교본|매뉴얼|설명서|도면|도안|패턴|"
+                   "원리|이유|원인|실패|실수|주의|요령|노하우|팁|비법|배우|독학|셀프|직접|따라|정리|종류|차이|도구|재료|공구|준비물|"
+                   "수리|교체|고치|연습|기술|기법|기능사|실기|가이드|레시피|단계|작업|제작|시공법|관리법|how|diy|pdf", re.I)
+
+
+def grade(term, title, about):
+    """0 = 배우는 글(본문 받음), 3 = 애매함(나중에), 2 = 광고(주소만)."""
+    if ADS.search(title):
+        return 2
+    words = [w for w in term.split() if w not in ("만들기", "방법", "배우기", "기술")]
+    flat, wide = title.replace(" ", "").lower(), (title + about).replace(" ", "").lower()
+    if term in DETAILS and all(w.lower() in flat for w in words):
+        return 0
+    if words[0].lower() in flat and all(w.lower() in wide for w in words) and LEARN.search(title):
+        return 0
+    return 3
 
 
 def limits(now=None):
     """(하루 호출 수, 한 번에 받을 수, 마지막 시작 위치). 다른 프로젝트 몫으로 20%를 남김."""
-    if (now or datetime.datetime.now(KST)) < CUT:
-        return 20000, 100, 901
+    now = now or datetime.datetime.now(KST)
+    if now < CUT:
+        return 24500 if now.strftime("%Y-%m-%d") in FULL_DAYS else 20000, 100, 901
     return 4000, 20, 181
 
 
@@ -52,8 +78,8 @@ class Links:
     def add(self, rows):
         with self.lock:
             before = self.c.total_changes
-            self.c.executemany("INSERT OR IGNORE INTO links(url,field,term,kind,title,about,date) "
-                               "VALUES(?,?,?,?,?,?,?)", rows)
+            self.c.executemany("INSERT OR IGNORE INTO links(url,field,term,kind,title,about,date,done) "
+                               "VALUES(?,?,?,?,?,?,?,?)", [(*r, grade(r[2], r[4], r[5])) for r in rows])
             self.c.commit()
             return self.c.total_changes - before
 
@@ -65,12 +91,45 @@ class Harvester:
         self.db = Links(os.path.join(cfg["data"], "naver_links.db"))
         rows = [(num, t["ko"], kind, f"{t['ko']} {w}".strip(), level, level)
                 for level, w in enumerate(WIDEN) for kind in KINDS for num, f in fields.items() for t in f["terms"]]
+        # 세부 기술의 첫 결과를 가장 먼저(rank -1) 받음
+        details = cfg.get("details", {})
+        DETAILS.update(w for ws in details.values() for w in ws)
+        rows += [(num, w, kind, f"{w} {x}".strip(), level, level or -1) for level, x in enumerate(DETAIL_WIDEN)
+                 for kind in KINDS for num, ws in details.items() for w in ws]
+        # 유튜브와 커뮤니티: 사이트 이름을 붙이면 그 사이트 글이 주로 나옴
+        words = [(num, t["ko"]) for num, f in fields.items() for t in f["terms"]] + \
+                [(num, w) for num, ws in details.items() for w in ws]
+        rows += [(num, w, "webkr", f"{w} {name}", 1, 0) for name, nums in cfg.get("communities", [])
+                 for num, w in words if nums is None or num in nums]
         with self.db.lock:
             self.db.c.executemany("INSERT OR IGNORE INTO queries(field,term,kind,query,level,rank) "
                                   "VALUES(?,?,?,?,?,?)", rows)
+            # 검색어 목록이나 순서를 고치면 예전 기록에도 반영
+            self.db.c.execute("CREATE TEMP TABLE now(field,term,kind,query,level,rank,PRIMARY KEY(field,kind,query))")
+            self.db.c.executemany("INSERT OR IGNORE INTO now VALUES(?,?,?,?,?,?)", rows)
+            self.db.c.execute("UPDATE queries SET level=n.level, rank=CASE WHEN start=1 THEN n.rank ELSE n.level+(start-1)/100 END FROM now n "
+                              "WHERE n.field=queries.field AND n.kind=queries.kind AND n.query=queries.query")
+            self.db.c.execute("UPDATE queries SET done=1 WHERE NOT EXISTS (SELECT 1 FROM now n WHERE "
+                              "n.field=queries.field AND n.kind=queries.kind AND n.query=queries.query)")
+            if self.db.c.execute("PRAGMA user_version").fetchone()[0] != GRADE_VERSION:
+                self.db.c.create_function("grade", 3, grade)
+                self.db.c.execute("UPDATE links SET done=grade(term, title, about) WHERE done!=1")
+                self.db.c.execute(f"PRAGMA user_version={GRADE_VERSION}")
             self.db.c.commit()
         self.finished = False
         self.lock, self.busy = threading.Lock(), set()
+        self.delay, self.slowed, self.missing = 0.15, 0, {}
+
+    def slow_down(self):
+        """네이버가 너무 빠르다고 하면 간격을 늘리고 30초 쉼. 계속 막히면 False."""
+        with self.lock:
+            if time.time() - self.slowed > 30:      # 여러 일꾼이 함께 막혀도 한 번으로 셈
+                self.slowed, self.delay = time.time(), self.delay * 1.5
+        if self.delay > 2:
+            return False
+        time.sleep(max(0, self.slowed + 30 - time.time()))
+        self.net.db.run("UPDATE hosts SET until=0 WHERE host='openapi.naver.com'")
+        return True
 
     def step(self):
         """검색 한 번. 기다려야 하면 그 초를, 아니면 0을, 다 끝났으면 None 을 돌려줌."""
@@ -100,7 +159,7 @@ class Harvester:
         qid, field, term, kind, query, level, start = q
         try:
             d = self.net.json(f"https://openapi.naver.com/v1/search/{kind}.json",
-                              {"query": query, "display": display, "start": start}, self.head, delay=0.12)
+                              {"query": query, "display": display, "start": start}, self.head, delay=self.delay)
             items = d.get("items", [])
             new = self.db.add([(self.clean_url(x["link"]), field, term, kind, clean(x["title"]),
                                 clean(x.get("description")), x.get("postdate", "")) for x in items if x.get("link")])
@@ -108,6 +167,13 @@ class Harvester:
             done = len(items) < display or nxt > min(d.get("total", 0), last) or new < len(items) * 0.05
             self.db.run("UPDATE queries SET start=?, rank=?, done=? WHERE id=?",
                         nxt, level + (nxt - 1) // 100, done, qid)
+        except Exception as e:
+            if "HTTP 404" not in str(e):
+                raise
+            self.missing[kind] = self.missing.get(kind, 0) + 1
+            if self.missing[kind] == 5:             # 네이버가 없앤 검색 종류는 건너뜀
+                self.db.run("UPDATE queries SET done=1 WHERE kind=?", kind)
+                print(f"네이버에 '{kind}' 검색이 없어 제외함")
         finally:
             with self.lock:
                 self.busy.discard(qid)

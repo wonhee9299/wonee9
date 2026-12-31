@@ -10,8 +10,12 @@ import naver
 
 
 def main(minutes):
+    if naver.limits()[0] > 20000:                   # 휴일에는 더 오래
+        minutes = max(minutes, 75)
     cfg = {"naver_id": os.environ.get("NAVER_CLIENT_ID", ""), "naver_secret": os.environ.get("NAVER_CLIENT_SECRET", ""),
-           "data": os.environ.get("DATA_DIR", c.HERE)}
+           "data": os.environ.get("DATA_DIR", c.HERE),
+           "details": c.load_details(os.path.join(c.HERE, "details.txt")),
+           "communities": c.load_communities(os.path.join(c.HERE, "communities.txt"))}
     if not (cfg["naver_id"] and cfg["naver_secret"]):
         sys.exit("NAVER_CLIENT_ID, NAVER_CLIENT_SECRET 이 필요합니다.")
     net = c.Net(c.DB(os.path.join(tempfile.mkdtemp(), "net.db")))
@@ -27,12 +31,14 @@ def main(minutes):
                     return
                 time.sleep(wait)
             except Exception as e:
+                if isinstance(e, c.Resting) and h.slow_down():
+                    continue
                 bad.append(f"{type(e).__name__}: {e}")
                 if "401" in str(e) or isinstance(e, c.Resting):
                     return
                 time.sleep(5)
 
-    ts = [threading.Thread(target=work) for _ in range(2)]
+    ts = [threading.Thread(target=work) for _ in range(8)]
     for t in ts:
         t.start()
     for t in ts:
@@ -45,8 +51,10 @@ def main(minutes):
         print("오류:", bad[-3:])
     h.db.c.execute("PRAGMA journal_mode=DELETE")
     h.db.c.close()
-    if bad and total == before:
-        sys.exit(1)
+    print(f"마지막 간격 {h.delay:.2f}초")
+    if bad and not h.finished:                      # 저장한 뒤에 실패로 표시하기 위한 쪽지
+        with open(os.path.join(cfg["data"], "incomplete"), "w", encoding="utf-8") as f:
+            f.write("중간에 멈춤: " + bad[-1])
 
 
 if __name__ == "__main__":

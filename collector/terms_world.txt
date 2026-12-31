@@ -1,0 +1,37 @@
+# 해외 옛 기술서 검색어: [분야] 언어: 낱말, 낱말
+[01] de: Putzarbeiten, Stuck, Fliesen, Tapezieren, Dachdecker, Anstrich, Maler Handwerk | fr: plâtrerie, carrelage, papier peint, couverture toiture, peinture en bâtiment
+[02] de: Innendekoration, Innenarchitektur, Möbel | fr: décoration intérieure, ameublement, tapisserie
+[03] de: Elektrotechnik, Installateur, Heizung, Kältetechnik | fr: électricité industrielle, plomberie, chauffage
+[04] de: Maurer, Steinmetz, Zimmermann, Baukonstruktion, Holzbau, Treppenbau, Lehmbau | fr: maçonnerie, charpente, coupe des pierres, béton armé, construction
+[05] de: Tischler, Schreiner, Holzbearbeitung, Drechsler, Schnitzerei, Intarsien | fr: menuiserie, ébénisterie, tourneur, sculpture sur bois, marqueterie
+[06] de: Schmied, Schlosser, Schweissen, Giesserei, Klempner, Metallbearbeitung | fr: serrurerie, forge, soudure, fonderie, chaudronnerie
+[07] de: Uhrmacher, Fahrrad, Kraftwagen | fr: horlogerie, bicyclette, automobile
+[08] de: Radiotechnik, Funktechnik | fr: télégraphie sans fil, radio
+[09] de: Technisches Zeichnen, darstellende Geometrie | fr: dessin industriel, géométrie descriptive
+[10] de: Zeichnen, Aquarell, Ölmalerei, Anatomie für Künstler, Perspektive, Radierung | fr: dessin, aquarelle, peinture à l'huile, perspective, gravure
+[11] de: Ornament, Schriftkunst, Plakat, Buchschmuck | fr: ornement, lettres ornées, affiche, typographie
+[12] de: Keramik, Töpferei, Glasmalerei, Lederarbeiten, Korbflechten, Seife, Modellieren | fr: céramique, poterie, vitrail, vannerie, savon, modelage
+[13] de: Papierarbeiten, Pappe, Buchbinderei Pappe, Papierfalten | fr: cartonnage, pliage, découpage
+[14] de: Modellbau, Spielzeug | fr: jouets, modèles réduits
+[15] de: Schneiderei, Damenschneiderei, Schnittzeichnen, Schuhmacher, Nähen | fr: couture, coupe, tailleur, cordonnerie, modes chapeaux
+[16] de: Stricken, Häkeln, Stickerei, Weberei, Färberei, Spitzen, Klöppeln | fr: tricot, crochet, broderie, tissage, teinture, dentelle
+[17] de: Friseur, Haararbeiten | fr: coiffure, perruquier
+[18] de: Kochbuch, Kochkunst, Fleischer | fr: cuisine, cuisinier, boucherie, charcuterie
+[19] de: Bäcker, Konditor, Bierbrauerei, Weinbereitung | fr: boulangerie, pâtisserie, confiserie, brasserie, vinification
+[20] de: Konserven, Käserei, Essig, Gärung | fr: conserves, fromagerie, vinaigre, fermentation
+[21] de: Gartenbau, Obstbau, Gemüsebau, Gewächshaus | fr: jardinage, arboriculture, culture maraîchère, greffe
+[22] de: Fischerei, Bergsteigen, Knoten | fr: pêche, alpinisme, noeuds
+[23] de: Photographie, Kinematographie | fr: photographie, cinématographie
+[24] de: Klavierschule, Violinschule, Harmonielehre, Gesang | fr: méthode de piano, méthode de violon, harmonie, chant
+[25] de: Turnen, Schwimmen, Tanz, Zauberkunst, Fechten | fr: gymnastique, natation, danse, prestidigitation, escrime
+[26] de: Maschinenbau, Drehbank, Werkzeugmaschinen, Zahnräder | fr: mécanique appliquée, tour à métaux, machines-outils, engrenages
+[27] de: Seemannschaft, Schiffbau, Flugzeug | fr: matelotage, construction navale, aviation
+[28] de: Dampfkessel, Windmühle, Wasserversorgung | fr: chaudières à vapeur, moulin à vent, distribution d'eau
+[29] de: Vermessungskunde, Unfallverhütung | fr: arpentage, topographie, topométrie
+[30] de: Krankenpflege, Massage, Heilpflanzen, Säuglingspflege | fr: soins aux malades, massage, plantes médicinales, puériculture
+[31] de: Bienenzucht, Geflügelzucht, Hundezucht, Hufbeschlag, Fischzucht | fr: apiculture, aviculture, maréchalerie, pisciculture, élevage
+[32] de: Hauswirtschaft, Wäscherei | fr: économie domestique, blanchissage
+[33] de: Lackarbeiten, Vergolder, Restaurierung | fr: laque, dorure, restauration des tableaux
+[34] de: Buchbinderei, Buchdruck, Lithographie, Holzschnitt | fr: reliure, imprimerie, lithographie, gravure sur bois
+[35] de: Goldschmied, Edelsteine, Email | fr: orfèvrerie, bijouterie, pierres précieuses, émaux
+[36] de: Puppen, Theater Maschinerie, Geigenbau, Instrumentenbau | fr: marionnettes, décors de théâtre, lutherie, masques
