@@ -16,7 +16,8 @@ import catalog
 import collector as c
 import naver
 
-MAX_ZIP = 1500 * 1024 ** 2          # 릴리스 파일 하나는 2GB 까지
+MAX_ZIP = 1500 * 1024 ** 2          # 릴리스 파일 하나는 2GB 까지라 이만큼 차면 다음 묶음으로
+MAX_ZIPS = 6                        # 한 번에 최대 9GB (서버 디스크 여유)
 MAX_PDF = 15 * 1024 ** 2
 # 가게, 서점, 영상, 논문 결제, 구인 사이트는 본문을 받아도 배울 내용이 없음
 SHOPS = re.compile(r"coupang|11st|gmarket|auction|aliexpress|ssg\.com|lotte|hyundai|yes24|aladin|kyobo|ridibooks|millie|tiktok|youtube|instagram|"
@@ -163,8 +164,15 @@ def main(minutes, threads=64):
     ready, waiting = collections.deque(sorted(hosts, key=lambda h: -len(hosts[h]))), sum(map(len, hosts.values()))
     common = collections.defaultdict(set)       # 사이트마다 되풀이되는 메뉴와 안내 문구
     end, lock, count = time.time() + minutes * 60, threading.Lock(), collections.Counter()
-    path = os.path.join(data, time.strftime("pages_%Y%m%d%H%M%S.zip"))
-    out = zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9)
+    base, zips = os.path.join(data, time.strftime("pages_%Y%m%d%H%M%S")), []
+
+    def pack():
+        """지금 담고 있는 묶음. 차면 새 묶음을 엶."""
+        if not zips or zips[-1].fp.tell() >= MAX_ZIP:
+            if zips:
+                zips[-1].close()
+            zips.append(zipfile.ZipFile(f"{base}_{len(zips) + 1}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9))
+        return zips[-1]
 
     def one(url, field, term, title):
         if not net.allowed(url):
@@ -199,7 +207,7 @@ def main(minutes, threads=64):
             shas.add(sha)
             if ext == ".txt":
                 blob = f"제목: {title}\n출처: {url}\n받은 날: {time.strftime('%Y-%m-%d')}\n\n".encode() + blob
-            out.writestr(f"{field}_{fields[field]['name']}/{term}/{c.safe_name(title, url, ext)}", blob,
+            pack().writestr(f"{field}_{fields[field]['name']}/{term}/{c.safe_name(title, url, ext)}", blob,
                          zipfile.ZIP_STORED if pdf else None)
         return "PDF" if pdf else "저장", len(blob), sha
 
@@ -211,7 +219,7 @@ def main(minutes, threads=64):
             return True
 
     def work():
-        while time.time() < end and out.fp.tell() < MAX_ZIP:
+        while time.time() < end and len(zips) <= MAX_ZIPS:
             with lock:
                 if not ready:
                     return
@@ -250,14 +258,13 @@ def main(minutes, threads=64):
         t.start()
     for t in ts:
         t.join()
-    out.close()
+    if zips:
+        zips[-1].close()
     state.commit()
     saved, total = count["저장"] + count["PDF"], state.execute("SELECT COUNT(*) FROM pages WHERE sha<>''").fetchone()[0]
-    print(f"웹 본문: {saved:,}개 저장(PDF {count['PDF']:,}), 누적 {total:,}개, {os.path.getsize(path) / 1e6:.0f}MB, "
+    print(f"웹 본문: {saved:,}개 저장(PDF {count['PDF']:,}), 누적 {total:,}개, {sum(os.path.getsize(z.filename) for z in zips) / 1e6:.0f}MB({len(zips)}묶음), "
           f"대기 {waiting:,}개, {dict(count.most_common(12))}")
     state.close()
-    if not saved:
-        os.unlink(path)
 
 
 if __name__ == "__main__":
