@@ -66,3 +66,7 @@ grimgrains_en_all.zim https://download.kiwix.org/zim/zimit/grimgrains_en_all_202
 100r.co_en_all.zim https://download.kiwix.org/zim/zimit/100r.co_en_all_2026-11.zim
 gutenberg_en_lcc-t.zim https://download.kiwix.org/zim/gutenberg/gutenberg_en_lcc-t_2026-03.zim
 gutenberg_en_lcc-s.zim https://download.kiwix.org/zim/gutenberg/gutenberg_en_lcc-s_2026-03.zim
+# 한국어 위키 (그림 포함)
+wikiversity_ko_all_maxi.zim https://download.kiwix.org/zim/wikiversity/wikiversity_ko_all_maxi_2026-10.zim
+wikisource_ko_all_maxi.zim https://download.kiwix.org/zim/wikisource/wikisource_ko_all_maxi_2026-10.zim
+wikipedia_ko_all_maxi.zim https://download.kiwix.org/zim/wikipedia/wikipedia_ko_all_maxi_2026-10.zim

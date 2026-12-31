@@ -98,7 +98,19 @@ PROMO = re.compile("수강신청|수강평|커리큘럼|강의 ?소개|최소 ?�
 
 # 기술 문서가 아닌 행정 PDF
 OFFICE = re.compile("예산|결산|계약|입찰|공고|정비구역|정비계획|재개발|재건축|의견청취|회의록|규정|조례|교과과정|교육과정 ?편성|학과도감|모집|채용|심판등록|원산지|FTA|나라살림|"
-                    "직무적성|면접|연차보고|사업보고|시범사업|커리큘럼|안내문|가정통신문|신청서|명단|내역서|과업|제안요청|보도자료|업무계획|행정사무|감사결과|통계연보|장비 ?목록|Q&A")
+                    "직무적성|면접|연차보고|사업보고|시범사업|커리큘럼|안내문|가정통신문|신청서|명단|내역서|과업|제안요청|보도자료|업무계획|행정사무|감사결과|통계연보|장비 ?목록|Q&A|"
+                    "대학요람|요람|투자제안|마감재 ?리스트|정오표|일자리정보|지원신청|운영위원회|설계공모|공모전|강의계획서|발간사|개정내용|서면결의|좌표|면허")
+LESSON = re.compile("매뉴얼|메뉴얼|교재|교안|설명서|사용법|시방서|가이드|지침서|안내서|요령|길라잡이|실습|만들기|따라하기|핸드북|기술서|기술자료|도안|manual|guide|handbook", re.I)
+
+
+def words_of(term):
+    return [w.lower() for w in term.split() if w not in ("만들기", "방법", "배우기", "기술")] or [term.lower()]
+
+
+def good_pdf(term, title):
+    """PDF 는 용량이 커서(한 개가 글 200개만큼) 제목에 찾던 기술이나 교재라는 말이 있을 때만 받음."""
+    flat = title.replace(" ", "").lower()
+    return not OFFICE.search(title) and not OTHER.search(title) and (all(w in flat for w in words_of(term)) or bool(LESSON.search(title)))
 
 
 def useful(term, title, text):
@@ -106,9 +118,9 @@ def useful(term, title, text):
     if len(TEACH.findall(text)) < 8 or len(NOTICE.findall(text)) >= 3 or OTHER.search(title) or len(PROMO.findall(text)) > 3 + len(text) / 1500 or naver.ADS.search(title):
         return False
     long = sum(len(b) for b in text.split("\n") if len(b) >= 30)
-    words = [w for w in term.split() if w not in ("만들기", "방법", "배우기", "기술")]
+    words = words_of(term)
     flat = (title + text).replace(" ", "").lower()
-    return long >= 500 and flat.count(words[0].lower()) >= 2 and all(w.lower() in flat for w in words)
+    return long >= 500 and flat.count(words[0]) >= 2 and all(w in flat for w in words)
 
 
 def vocabulary(data):
@@ -156,7 +168,7 @@ def plan(data, state):
     for u, f, t, title, _ in rows:
         host = up.urlsplit(u).netloc.lower()
         if u not in done and host and not SHOPS.search(host) and not naver.ADS.search(title):
-            if not (up.urlsplit(u).path.lower().endswith('.pdf') and OFFICE.search(title)):
+            if not up.urlsplit(u).path.lower().endswith('.pdf') or good_pdf(t, title):
                 hosts[host].append((u, f, t, title))
     return hosts
 
@@ -192,8 +204,8 @@ def main(minutes, threads=64):
         if final != url and not net.allowed(final):
             return "거부", 0, ""
         pdf = b"%PDF-" in body[:1024]
-        if pdf and OFFICE.search(title):
-            return "행정 문서", 0, ""
+        if pdf and not good_pdf(term, title):
+            return "PDF 제외", 0, ""
         if pdf:
             blob, ext = body, ".pdf"
         elif "html" in ctype:
