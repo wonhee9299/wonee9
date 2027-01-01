@@ -163,6 +163,10 @@ def related(links, base, vocab):
     return list(out.values())
 
 
+HOST_MAX = 200                      # 한 사이트에서 최대. 동네 이름만 바꾼 업체 광고가 수백 개씩 쌓이는 것을 막음
+KEEP = {"tips.clip-studio.com", "www.clipstudio.net"}       # 강좌만 모인 곳이라 제한하지 않음
+
+
 def plan(data, state):
     """사이트별로 나눈 할 일. 배우는 글을 먼저, 분야는 고르게."""
     done = {u for (u,) in state.execute("SELECT url FROM pages")}
@@ -173,12 +177,21 @@ def plan(data, state):
     rows += [(*r, 0) for r in state.execute("SELECT url,field,term,title FROM found")]     # 사이트 안에서 찾은 글
     rows.sort(key=lambda r: r[4])
     hosts = collections.defaultdict(collections.deque)
+    enough = {h for h, n in saved_by_host(state).items() if n >= HOST_MAX and h not in KEEP}
+    whole = {x.split()[1].split("/")[0].removeprefix("www.") for x in c.read_lines(os.path.join(c.HERE, "sites.txt"))
+             if x.strip() and x[0] != "#" and "{" not in x}                 # sites.py 가 통째로 모음
     for u, f, t, title, _ in rows:
         host = up.urlsplit(u).netloc.lower()
+        if host in enough or host.removeprefix("www.") in whole:
+            continue
         if u not in done and host and not SHOPS.search(host) and not naver.ADS.search(title):
             if not up.urlsplit(u).path.lower().endswith('.pdf') or good_pdf(t, title):
                 hosts[host].append((u, f, t, title))
     return hosts
+
+
+def saved_by_host(state):
+    return collections.Counter(up.urlsplit(u).netloc.lower() for (u,) in state.execute("SELECT url FROM pages WHERE sha<>''"))
 
 
 def main(minutes, threads=64):
@@ -192,6 +205,7 @@ def main(minutes, threads=64):
     net.timeout = 15
     fields = c.load_fields(os.path.join(c.HERE, "fields.txt"))
     hosts, seen = plan(data, state), set()      # 이번에 이미 읽은 주소
+    got = saved_by_host(state)
     ready, waiting = collections.deque(sorted(hosts, key=lambda h: -len(hosts[h]))), sum(map(len, hosts.values()))
     common = collections.defaultdict(set)       # 사이트마다 되풀이되는 메뉴와 안내 문구
     end, lock, count = time.time() + minutes * 60, threading.Lock(), collections.Counter()
@@ -282,6 +296,10 @@ def main(minutes, threads=64):
                     break
                 with lock:
                     count[status] += 1
+                    got[host] += bool(sha)
+                    if got[host] >= HOST_MAX and host not in KEEP:
+                        count["충분히 모은 사이트"] += 1
+                        hosts[host].clear()
                     state.execute("INSERT OR REPLACE INTO pages VALUES(?,?,?,?,?,?)", (job[0], job[1], job[2], status, size, sha))
                     if sum(count.values()) % 50 == 0:
                         state.commit()

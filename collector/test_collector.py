@@ -324,6 +324,46 @@ class Test(unittest.TestCase):
         self.assertEqual(len({x[1] for x in rows}), len(rows))
         self.assertTrue({x[0] for x in rows} <= set(c.load_fields(os.path.join(c.HERE, "fields.txt"))))
 
+    def test_recipe_keeps_ingredient_names(self):
+        import sites
+        data = {"@context": "x", "@graph": [{"@type": ["Recipe"], "name": "된장국", "image": ["https://x.com/a.jpg"], "recipeYield": ["2인분"], "totalTime": "PT1H30M",
+                "recipeIngredient": ["된장 2큰술", "두부 반 모", "물 500ml"],
+                "recipeInstructions": [{"@type": "HowToSection", "name": "끓이기", "itemListElement": [
+                    {"@type": "HowToStep", "text": "물에 된장을 &nbsp;풀고 <b>센 불</b>에 끓입니다."}]}, "두부를 넣고 5분 더 끓인 다음 파를 올려 냅니다."]}]}
+        title, blocks = sites.recipe("<p>300g 구매</p><script type='application/ld+json'>" + sites.json.dumps(data) + "</script>")
+        text = sites.plain(blocks)
+        self.assertEqual((title, blocks[0]), ("된장국", "\0https://x.com/a.jpg"))
+        for w in ("된장 2큰술", "분량: 2인분", "시간: 1시간 30분", "끓이기", "물에 된장을 풀고 센 불 에 끓입니다.", "파를 올려"):
+            self.assertIn(w, text)
+        self.assertIsNone(sites.recipe("<script type='application/ld+json'>{broken</script><p>글</p>"))
+        self.assertIsNone(sites.recipe("<script type='application/ld+json'>{\"@type\": \"Article\"}</script>"))
+
+    def test_numbered_addresses_and_exams(self):
+        import sites
+        path = os.path.join(self.dir, "s.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("21 x.com/v.ps?no={8-10}\n")
+        field, site, images, only = sites.load(path)[0]
+        urls = sites.numbered(site)
+        self.assertEqual(urls, {f"https://x.com/v.ps?no={i}" for i in (8, 9, 10)})
+        self.assertTrue(all(sites.wanted(u, site, only) for u in urls))
+        self.assertFalse(sites.wanted("https://x.com/v.ps?no=9&clip=2", site, only))
+        self.assertEqual([sites.exam(t) for t in ("전기기능사 필기", "한식조리기능사", "9급 공무원 건축기사", "ERP 인사 2급")], ["03", "18", None, None])
+
+    def test_one_site_cannot_fill_the_web_archive(self):
+        links = os.path.join(self.dir, "links.db")
+        db = bodies.sqlite3.connect(links)
+        db.execute("CREATE TABLE links(url TEXT, field TEXT, term TEXT, title TEXT, kind TEXT, done INT)")
+        db.executemany("INSERT INTO links VALUES(?,?,?,?,'webkr',0)", [(u, "01", "누수 탐지", "누수 탐지 방법") for u in (
+            "https://ads.kr/new", "https://good.kr/1", "https://newbiely.kr/x", "https://www.nongsaro.go.kr/other")])
+        db.commit()
+        state = bodies.sqlite3.connect(":memory:")
+        state.execute("CREATE TABLE pages(url TEXT PRIMARY KEY, field TEXT, term TEXT, status TEXT, size INT, sha TEXT)")
+        state.execute("CREATE TABLE found(url TEXT PRIMARY KEY, field TEXT, term TEXT, title TEXT)")
+        state.executemany("INSERT INTO pages VALUES(?,'01','x','저장',1,'s')", [(f"https://ads.kr/{i}",) for i in range(bodies.HOST_MAX)])
+        with unittest.mock.patch.object(catalog, "links_file", lambda: links):
+            self.assertEqual(set(bodies.plan(self.dir, state)), {"good.kr", "www.nongsaro.go.kr"})
+
     def test_harvest_runs_to_the_end(self):
         import harvest
         env = {"NAVER_CLIENT_ID": "x", "NAVER_CLIENT_SECRET": "x", "DATA_DIR": self.dir}

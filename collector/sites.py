@@ -3,6 +3,7 @@ import base64
 import collections
 import gzip
 import html
+import json
 import os
 import random
 import re
@@ -66,6 +67,50 @@ def rich(page):
     return " ".join(t.title.split()), list(dict.fromkeys(t.blocks)), t.links
 
 
+def recipe(page):
+    """요리법 쪽에 들어 있는 정리된 정보(schema.org Recipe)에서 재료와 순서를 읽음. (제목, 글과 그림) 또는 None"""
+    def flat(x):
+        for y in x if isinstance(x, list) else [x]:
+            if isinstance(y, dict):
+                yield y
+                yield from flat(y.get("@graph") or [])
+
+    def clean(x):
+        return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", str(x or ""))).split())
+
+    def image(x):
+        x = x[0] if isinstance(x, list) and x else x
+        return ["\0" + u] if (u := x.get("url") if isinstance(x, dict) else x) and isinstance(u, str) else []
+
+    def steps(x):
+        for y in x if isinstance(x, list) else [x]:
+            if isinstance(y, dict) and y.get("itemListElement"):
+                yield from (["\1" + clean(y["name"])] if y.get("name") else [])
+                yield from steps(y["itemListElement"])
+            elif isinstance(y, dict):
+                yield from image(y.get("image"))
+                yield clean(y.get("text") or y.get("name"))
+            elif y:
+                yield clean(y)
+
+    for raw in re.findall(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>", page, re.S | re.I):
+        try:
+            found = [x for x in flat(json.loads(raw.strip(), strict=False)) if "Recipe" in (x.get("@type") or "")]
+        except ValueError:
+            continue
+        for x in found:
+            need, how = x.get("recipeIngredient") or x.get("ingredients") or [], [b for b in steps(x.get("recipeInstructions") or []) if b]
+            need = [clean(n) for n in ([need] if isinstance(need, str) else need) if clean(n)]
+            if len(need) >= 2 and sum(len(b) for b in how if b[0] != "\0") >= 40:
+                much = x.get("recipeYield")
+                made = ["분량: " + clean(much[0] if isinstance(much, list) else much)] if much else []
+                time_ = re.fullmatch(r"P(?:0D)?T(?:(\d+)H)?(?:(\d+)M)?(?:0S)?", str(x.get("totalTime") or ""))
+                if time_ and any(time_.groups()):
+                    made.append("시간: " + " ".join(n + unit for n, unit in zip(time_.groups(), ("시간", "분")) if n and n != "0"))
+                return clean(x.get("name")), image(x.get("image")) + [b for b in [clean(x.get("description")), *made] if b] + ["\1재료"] + need + ["\1만드는 순서"] + how
+    return None
+
+
 TAIL = re.compile(r"\W*(related|you (may|might) also|recommended|more (from|like|in)|recent (posts|comments)|popular posts|comments?\b|\d+ comments|leave a (reply|comment)|"
                   r"share this|sign up|newsletter|about the author|関連記事|おすすめ|관련 ?글|댓글)", re.I)
 
@@ -115,13 +160,41 @@ def instructable(net, url):
     return d.get("title") or "", blocks, (d.get("license") or {}).get("shortName") or ""
 
 
+# 자격증 기출과 해설: 기술 자격만 골라 시험 이름으로 분야를 나눔 (앞쪽이 먼저)
+EXAM = [(n, re.compile(w)) for n, w in (
+    ("27", "지게차|굴착기|굴삭기|기중기|크레인|로더|불도저|건설기계|양화|항공|철도|천공기"), ("29", "산업안전|건설안전|위험물|소방|화재|가스|화약|방사선|산업위생|안전"),
+    ("28", "태양광|신재생|신에너지|에너지"), ("03", "전기|공조냉동|배관|보일러|승강기|온수온돌"), ("02", "실내건축"), ("01", "도장|방수|타일|미장|도배|조적"),
+    ("05", "목공|가구|목재"), ("06", "용접|금속|판금|제관|주조|열처리|비파괴|표면처리"), ("07", "자동차|이륜|농업기계|농기계"), ("09", "3D|3d|캐드|CAD|전산응용|제품응용"),
+    ("17", "미용|이용사|네일|피부|메이크업"), ("18", "조리"), ("19", "제과|제빵|조주|떡"), ("20", "식품|수산제조"), ("21", "조경|원예|종자|유기농|농화학|식물보호|산림|임업|임산|버섯|화훼"),
+    ("31", "축산|동물|수의|식육"), ("32", "세탁"), ("33", "문화재|국가유산"), ("34", "인쇄|제본|광고|사진제판|전자출판"), ("35", "귀금속|보석"), ("11", "컬러|디자인|그래픽"),
+    ("23", "사진|영상|음향|방송|무대"), ("16", "섬유|염색|편물"), ("15", "양장|한복|패션|의류"), ("12", "도자|석공|세라믹|유리"), ("30", "보육|요양"), ("25", "스포츠"),
+    ("04", "건축|토목|콘크리트|측량|지적|철근|비계|거푸집|지질|도로|잠수|측지"), ("08", "전자|정보|컴퓨터|통신|프로그래밍|임베디드|반도체|로봇|의공|네트워크"), ("26", "기사|기능사|기능장|기술사"))]
+
+
+def exam(title):
+    return next((n for n, w in EXAM if w.search(title)), None) if re.search("기사|기능사|기능장|기술사", title) and "공무원" not in title else None
+
+
+NUMBERS = re.compile(r"\{(\d+)-(\d+)\}")
+
+
+def numbered(site):
+    """주소의 {1-500} 자리에 번호를 차례로 넣은 주소들. 주소 목록이 없고 번호로만 열리는 자료실용."""
+    m = NUMBERS.search(site)
+    return {"https://" + site.replace(m[0], str(i)) for i in range(int(m[1]), int(m[2]) + 1)} if m else set()
+
+
 def load(path):
     """[(분야, 주소, 그림 저장 여부, 주소 조건)]"""
     out = []
     for line in c.read_lines(path):
         p = line.split(None, 2)
         if len(p) >= 2 and not line.startswith("#"):
-            out.append((p[0][:2], p[1].rstrip("/"), p[0].endswith("*"), re.compile(p[2].strip()) if len(p) > 2 else None))
+            m, only = NUMBERS.search(p[1]), p[2].strip() if len(p) > 2 else ""
+            if m and not only:
+                before, after = p[1][p[1].index("/"):].split(m[0])
+                only = "^" + re.escape(before) + r"\d+" + re.escape(after) + "$"
+            out.append((p[0][:2], p[1].rstrip("/"), p[0].endswith("*"), re.compile(only) if only else None))
     return out
 
 
@@ -168,12 +241,15 @@ def sitemap(net, site, only, limit=90):
     return found
 
 
-def good(text, images=0):
-    """배울 만큼 글이 있는가: 문장이 든 문단이 넉넉한 글. 그림이 많은 설명(종이접기 등)은 글이 짧아도 됨."""
+def good(text, images=0, field=""):
+    """배울 만큼 글이 있는가: 문장이 든 문단이 넉넉한 글. 그림이 많은 설명(종이접기 등)과 요리법은 글이 짧아도 됨."""
     if images >= 4 and len(text) >= 150:
         return True
     long = [b for b in text.split("\n") if len(b) >= 40]
     asian = len(re.findall("[가-힣ぁ-んァ-ン一-龥]", text)) > len(text) * 0.2
+    if asian and field in ("18", "19", "20"):       # 요리법은 "팬에 기름을 두르고 볶아 주세요" 같은 짧은 문장
+        long = [b for b in text.split("\n") if len(b) >= 18]
+        return sum(map(len, long)) >= 200 and len(long) >= 4
     return sum(map(len, long)) >= (350 if asian else 900) and len(long) >= 3
 
 
@@ -182,6 +258,10 @@ def main(minutes, threads=72):
     db = sqlite3.connect(os.path.join(data, "sites.db"), check_same_thread=False, timeout=60)
     db.executescript("CREATE TABLE IF NOT EXISTS pages(url TEXT PRIMARY KEY, site TEXT, rank REAL, status TEXT, sha TEXT) WITHOUT ROWID;"
                      "CREATE TABLE IF NOT EXISTS sites(site TEXT PRIMARY KEY, listed REAL, note TEXT);")
+    if db.execute("PRAGMA user_version").fetchone()[0] < 1:     # 재료 이름 없이 저장됐던 요리법은 다시 받음
+        db.execute("UPDATE pages SET status=NULL, sha=NULL WHERE site='www.10000recipe.com'")
+        db.execute("PRAGMA user_version=1")
+        db.commit()
     shas, seen, queue = set(), collections.defaultdict(set), collections.defaultdict(list)      # queue: 사이트별 남은 주소, 뒤쪽이 먼저
     for url, site, rank, status, sha in db.execute("SELECT url,site,rank,status,sha FROM pages ORDER BY rank"):
         seen[site].add(url)
@@ -197,6 +277,7 @@ def main(minutes, threads=72):
     guess = catalog.Catalog(tempfile.mkdtemp(), fields)     # 제목으로 분야 알아보기
     ready, common = collections.deque(load(os.path.join(c.HERE, "sites.txt"))), collections.defaultdict(set)
     random.shuffle(ready)
+    names = collections.Counter()
 
     def full(images):
         """이번 실행에서 받을 만큼 받았는가. 그림 있는 사이트가 먼저 멈추고, 서버 디스크를 4GB 남김."""
@@ -237,7 +318,13 @@ def main(minutes, threads=72):
             return keep(url, field, site, title, body, ".pdf", c.hashlib.sha256(body).hexdigest()[:20])
         if "html" not in ctype:
             return "문서 아님", None
-        title, blocks, links = rich(c.decode(body, ctype))
+        page = c.decode(body, ctype)
+        title, blocks, links = rich(page)
+        dish = recipe(page)
+        if "/exam/" in url and bare(site).startswith("kinz.kr"):
+            field = exam(title)
+            if not field:
+                return "기술 시험 아님", None
         more = set()
         for href, _ in links:
             try:
@@ -253,7 +340,16 @@ def main(minutes, threads=72):
                 known.update(blocks)
             if more:
                 add(site, more)
-        if not good(plain(fresh), sum(b[0] == "\0" for b in fresh) if images else 0):
+        if dish:                    # 정리된 요리법은 늘 넣음. 글이 훨씬 길면 (설명이 많은 글) 글 뒤에 붙임
+            text, short = plain(fresh), plain(dish[1])
+            if good(text) and len(short) < len(text) * 0.5:
+                dish = title, fresh + ["\1요리법 정리"] + [b for b in dish[1] if b[0] != "\0"]
+            return store(url, field, site, dish[0] or title, dish[1], final, images)
+        with lock:
+            names[site, title] += 1
+            if names[site, title] > 2:                              # 모든 쪽의 제목이 같은 사이트: 첫 소제목이나 첫 줄을 이름으로
+                title = next((b.lstrip("\1")[:70] for b in sorted(fresh, key=lambda b: b[0] != "\1") if b[0] != "\0"), title)
+        if not good(plain(fresh), sum(b[0] == "\0" for b in fresh) if images else 0, field):
             return "내용 부족", None
         return store(url, field, site, title, fresh, final, images)
 
@@ -291,11 +387,12 @@ def main(minutes, threads=72):
                 listed = db.execute("SELECT 1 FROM sites WHERE site=? AND listed>?", (site, time.time() - 30 * 86400)).fetchone()  # 한 달마다 새 글 확인
             try:
                 if not listed:
-                    home = f"https://{site}/"
+                    found = numbered(site)
+                    home = next(iter(found), f"https://{site}/")
                     if not net.allowed(home):
                         count["거부 사이트"] += 1
                         continue
-                    found = sitemap(net, site, only, min(90, end - time.time()))
+                    found = found or sitemap(net, site, only, min(90, end - time.time()))
                     with lock:
                         add(site, found | {home})
                         db.execute("INSERT OR REPLACE INTO sites VALUES(?,?,?)", (site, time.time(), str(len(found))))

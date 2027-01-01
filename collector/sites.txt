@@ -1,4 +1,5 @@
 # 통째로 모을 전문 사이트. "분야번호 주소 [이 말이 든 주소만]". 번호 뒤에 * 를 붙이면 그림도 함께 저장.
+# 주소에 {1-500} 을 쓰면 그 자리에 번호를 차례로 넣어 모읍니다.
 # 한 줄 추가하면 다음 실행부터 자동으로 모읍니다. 수집을 거부한 사이트는 알아서 건너뜁니다.
 01* www.diydoctor.org.uk ^/(projects|blog|diy-how-to-type|tips|[\w-]+\.html?$)
 01* www.diynot.com ^/(pages|insights|electrics|decorating)
@@ -104,7 +105,6 @@
 17 labmuffin.com
 17* www.hairfinder.com ^/(hair|tips|howto|glossary|perm|hairquestions)
 17* www.nailsmag.com ^/(articles|blogposts)/.*(?i:how|tip|step|technique|demo|guide|apply|gel|acryl|art)
-18* www.10000recipe.com ^/recipe
 18* www.justonecookbook.com
 18* www.koreanbapsang.com ^/(?!web-stories)
 18* www.mykoreankitchen.com
@@ -236,3 +236,25 @@
 36* www.smooth-on.com ^/(howto|tutorials|support|page)
 36 www.stagebeauty.net
 36 www.demodecouture.com
+# 한국어 사이트
+01 www.noroopaint.com ^/(inc/filedown2.asp.*prod_file|paintguide)
+26 www.kinz.kr/exam/{1-10500}
+06 artizono.com ^/ko/
+06 www.machinemfg.com ^/ko/
+08 kocoafab.cc ^/tutorial/
+08 newbiely.kr
+09 formlabs.com ^/kr/(blog|materials/tds|resources|asset)
+10* medibangpaint.com ^/ko/(use|tutorial)
+11 www.typographyseoul.com
+16 knit-maker.co.kr
+18 www.10000recipe.com ^/recipe/\d+
+18 www.sempio.com/research/recipe/view/{1-900}
+18* wtable.co.kr ^/recipes/
+18 cookpick.kr
+21 www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo={1-4300}
+23 audioguy.co.kr
+24 studionol.co.kr ^/ko/guides/
+26 ko.mfgrobots.com
+29 safeuworks.com ^/insights/
+31 mypetlife.co.kr ^/(\d+|doglibrary|wiki|premium)
+33 www.nihc.go.kr
