@@ -258,3 +258,100 @@
 29 safeuworks.com ^/insights/
 31 mypetlife.co.kr ^/(\d+|doglibrary|wiki|premium)
 33 www.nihc.go.kr
+
+# 얇은 분야 넓히기
+25 www.acefitness.org ^/(resources/everyone/(exercise-library|blog)|resources/pros/expert-articles|continuing-education/(certified|prosource))/.
+25 www.brianmac.co.uk
+25 golfdistillery.com
+25 www.paddling.com ^/learn/.
+25 www.karatebyjesse.com ^/[^/]+/?$
+25* libraryofjuggling.com
+25 www.ballroomdancers.com ^/(Dances|Learning_Center)
+25 www.soccercoachweekly.net ^/(drills-and-games|practice-plans)/
+25 www.sikana.tv ^/en/(sport|diy|cooking)/
+30 www.msdmanuals.com/ko ^/ko/home/(?!multimedia|content|authors|news|quiz|video|audio)
+30 medlineplus.gov ^/(ency/(article|patientinstructions)/|[a-z]+\.html$)
+30 dailycaring.com
+30 www.massagemag.com
+30 www.caregiveraction.org
+30 www.firstaidforfree.com
+30 www.zerotothree.org ^/resource/(?!journal|virtual)
+32 www.lge.co.kr ^/story/(user-guide|library|life|lifestyle|life-tips|useful-tip|faq|setup-guide|tech-insight|buying-guide)/
+32 www.persil.co.kr ^/laundry-help/
+32 www.hunker.com ^/\d+/.*(clean|stain|wash|laundry|remove|smell|organiz|mold|odor|polish|declutter)
+32 www.housedigest.com ^/\d+/.*(clean|stain|wash|laundry|smell|organiz|mold|odor|polish|declutter)
+32 www.cmmonline.com ^/articles/
+32 cleanfax.com
+32 npic.orst.edu
+32 www.pestworld.org ^/(news-hub/pest-(articles|health-hub)|pest-guide)/
+32 www.home-storage-solutions-101.com
+32 www.stain-removal-101.com
+32 organizedhome.com
+32 www.moving.com ^/tips/
+27 www.boldmethod.com ^/(learn-to-fly|blog/lists)/
+27 www.toyotaforklift.com ^/resource-library/blog/
+27 www.cruisingworld.com ^/(story/)?how-to/
+27 www.boatingmag.com ^/(story/)?how-to/
+27 marinehowto.com ^/[^/]+/?$
+27 pilotinstitute.com ^/(?!drones/states|courses)
+27 www.smart-trucking.com
+27 www.dieselhub.com
+09 www.hubs.com ^/(knowledge-base|guides)/
+09 blog.prusa3d.com ^/[^/]+/?$
+09 www.mycadsite.com ^/tutorials/
+09 docs.vorondesign.com
+09 www.klipper3d.org ^/[^/]+\.html
+09 wiki.freecad.org ^/[^:/]+$
+09 www.3dnatives.com ^/en/.*(guide|how|what|tutorial|explained|software|compar)
+10 www.naturalpigments.com ^/artist-materials/
+10 www.watercoloraffair.com
+10 www.gimp.org ^/tutorials/
+24 www.premierguitar.com ^/(pro-advice|lessons|diy)/
+24 www.guitarworld.com ^/(lessons|tuition)/
+24 www.musicradar.com ^/(how-to|tuition|music-tech)/
+24 www.attackmagazine.com ^/technique/
+24 www.edmprod.com
+24 www.fretjam.com
+24 www.simplifyingtheory.com
+24 www.pianotechniquemontreal.com ^/en/
+24 www.drumeo.com ^/beat/
+24 stringsmagazine.com
+24 acousticguitar.com
+20 foodinjars.com
+20 www.makesauerkraut.com
+20 practicalselfreliance.com
+20 revolutionfermentation.com ^/en/blogs/
+20 www.simplycanning.com
+20 www.smoking-meat.com
+20 tasteofartisan.com
+20 thepurposefulpantry.com
+20 winemakermag.com ^/(articles|technique|wine-wizard)/
+20 fermentationrecipes.com
+18 honest-food.net
+19 winefolly.com
+22 www.fieldandstream.com ^/(survival|stories/(survival|camping|fishing|hunting))
+22 www.outdoorlife.com ^/(survival|fishing|hunting|blogs/survivalist|.*how-to)
+22 paulkirtley.co.uk
+22 www.vdiffclimbing.com
+22 scoutlife.org ^/(hobbies-projects|outdoors)/
+06 www.finishing.com ^/\d+/
+06 www.twi-global.com ^/technical-knowledge/
+06 knifesteelnerds.com
+06 galvanizeit.org ^/(knowledgebase/article|hot-dip-galvanizing|education)
+06 www.millerwelds.com ^/en-us/resources/
+06 www.weldingandndt.com
+06 www.materialwelding.com
+06 www.beautifuliron.com
+29 inspectapedia.com
+29 www.safeopedia.com
+29 www.ccohs.ca/oshanswers ^/oshanswers/
+29 www.ishn.com ^/articles/
+17 www.americansalon.com ^/(hair|step-by-steps|nails|skin|barber)
+17 www.modernsalon.com ^/articles/.*(how-to|howto|step|tutorial|technique|guide|tips)
+17 www.estheticianedu.org
+26 jp.misumi-ec.com ^/media/tech/
+26 kikakurui.com
+26 www.toishi.info
+26 d-engineer.com
+12 www.candlescience.com ^/learning/
+01 www.bobvila.com ^/(articles/|[^/]*how)

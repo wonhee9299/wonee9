@@ -29,6 +29,8 @@ DROP = set("script style noscript nav header footer aside form button select svg
 
 class Text(html.parser.HTMLParser):
     """메뉴와 링크 뭉치를 뺀 본문 글자."""
+    forms = False                       # True 면 입력 양식 안의 글도 읽음
+
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.drop, self.link, self.in_title, self.title = [], 0, False, ""
@@ -42,7 +44,9 @@ class Text(html.parser.HTMLParser):
         self.now, self.linked = [], 0
 
     def handle_starttag(self, tag, attrs):
-        if tag in DROP:
+        if tag == "form" and self.forms:
+            self.cut()
+        elif tag in DROP:
             self.drop.append(tag)
         elif tag == "title":
             self.in_title = not self.title
@@ -75,10 +79,25 @@ class Text(html.parser.HTMLParser):
                 self.linked += len(data.strip())
 
 
+def read(kind, page):
+    """본문이 입력 양식 밖에 거의 없고 안에 있으면 (관공서 사이트에 흔함) 양식 안의 글까지 읽음."""
+    def go(forms):
+        t = kind()
+        t.forms = forms
+        t.feed(page)
+        t.cut()
+        return t
+    size = lambda t: sum(len(b) for b in t.blocks if b[0] != "\0")
+    a = go(False)
+    if re.search("<form", page, re.I) and size(a) < 1500:
+        b = go(True)
+        if size(b) > max(300, 3 * size(a)):
+            return b
+    return a
+
+
 def extract(page):
-    t = Text()
-    t.feed(page)
-    t.cut()
+    t = read(Text, page)
     out, seen = [], set()
     for b in t.blocks:
         if b not in seen:

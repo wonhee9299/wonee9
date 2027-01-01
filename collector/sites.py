@@ -27,6 +27,8 @@ ICON = re.compile(r"(?<![a-z])(logos?|icons?|avatar|sprite|pixel|badge|spacer|bl
 SKIP = re.compile(r"/(products?|shop|store|cart|checkout|tags?|authors?|category|categories|events?|press|careers?|jobs|login|register|account|wp-json|feed|search|"
                   r"privacy[\w-]*|terms[\w-]*|cookie[\w-]*|contact[\w-]*|about[\w-]*|newsletters?|subscribe|podcasts?|sweepstakes|coupons?|giveaway[\w-]*|web-stories|"
                   r"members?|users|directory|donate|sponsor[\w-]*|advertis\w*|videos?|es|fr|de|it|pl|cs|pt|pt-br|ru|zh|zh-cn|zh-tw|nl|vi|tr|ar|id)(/|$)|/page/\d|replytocom|"
+                  r"(?P<loop>/[^/?]+)(?P=loop){2}|/attachment(/|$)|\d-(jpe?g|png)/?$|[/=](Special|Talk|User|File|Template)(:|%3A)|[?&;]C=[NMSD](;|$)|"     # 맴도는 주소, 그림만 있는 쪽, 위키 관리 쪽
+                  r"[?&](attachment_id|oldid|diff|printable)=|"
                   r"[?&](share|sort|filter|print|add-to-cart|action|do)=|\.(jpe?g|png|gif|webp|svg|mp4|mp3|zip|xml|css|js|ico|rss)$", re.I)
 TEACH = re.compile(r"how-?to|make|making|made|build|diy|tutorial|guide|step|techni|repair|fix|instal|pattern|lesson|instruct|tip|basic|beginner|learn|diagram|"
                    r"recipe|method|project|plan|draw|sew|knit|weld|cast|restor|care|grow|train|adjust|clean|tool|fold|knot|troubleshoot|manual", re.I)
@@ -34,8 +36,12 @@ STALE = re.compile(r"news|review|gift|deal|sale|winner|contest|award|announce|in
 
 
 class Rich(bodies.Text):
-    """본문 글에 소제목(\\1)과 그림 자리(\\0)를 표시."""
+    """본문 글에 소제목(\\1)과 그림 자리(\\0)를 표시. 표는 한 줄을 한 문단으로 (칸 사이는 |)."""
     def handle_starttag(self, tag, attrs):
+        if tag in ("td", "th") and not self.drop and sum(map(len, self.now)) < 150:
+            if "".join(self.now).strip():
+                self.now.append(" | ")
+            return
         super().handle_starttag(tag, attrs)
         if tag == "img" and not self.drop:
             u = picture({k: v or "" for k, v in attrs})
@@ -44,6 +50,8 @@ class Rich(bodies.Text):
                 self.blocks.append("\0" + u)
 
     def handle_endtag(self, tag):
+        if tag in ("td", "th"):
+            return
         n = len(self.blocks)
         super().handle_endtag(tag)
         if tag in ("h1", "h2", "h3", "h4") and len(self.blocks) > n:
@@ -61,9 +69,7 @@ def picture(a):
 
 
 def rich(page):
-    t = Rich()
-    t.feed(page)
-    t.cut()
+    t = bodies.read(Rich, page)
     return " ".join(t.title.split()), list(dict.fromkeys(t.blocks)), t.links
 
 
@@ -202,6 +208,14 @@ def bare(host):
     return host.lower().removeprefix("www.")
 
 
+SESSION = re.compile(r"(?<=[?&])(PHPSESSID|sid)=[0-9a-f]{16,}(&|$)", re.I)
+
+
+def clean(url):
+    """방문할 때마다 달라지는 번호를 뺀 주소. 그대로 두면 같은 글이 수만 개의 다른 주소로 보임."""
+    return SESSION.sub("", url).rstrip("?&")
+
+
 def wanted(url, site, only):
     p = up.urlsplit(url)
     path = p.path + ("?" + p.query if p.query else "")
@@ -222,6 +236,8 @@ def sitemap(net, site, only, limit=90):
     except c.Skip:
         rules = ""
     todo = re.findall(r"(?im)^\s*sitemap:\s*(\S+)", rules) or [base + p for p in ("/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml")]
+    if "/" in site:                                 # 언어별로 나뉜 사이트: 그 아래의 목록부터
+        todo.insert(0, f"https://{site}/sitemap.xml")
     seen, found, end = set(), set(), time.time() + limit
     while todo and time.time() < end and len(found) < CAP * 5:
         u = up.urljoin(base, todo.pop(0))
@@ -245,12 +261,30 @@ def good(text, images=0, field=""):
     """배울 만큼 글이 있는가: 문장이 든 문단이 넉넉한 글. 그림이 많은 설명(종이접기 등)과 요리법은 글이 짧아도 됨."""
     if images >= 4 and len(text) >= 150:
         return True
-    long = [b for b in text.split("\n") if len(b) >= 40]
     asian = len(re.findall("[가-힣ぁ-んァ-ン一-龥]", text)) > len(text) * 0.2
+    long = [b for b in text.split("\n") if len(b) >= (25 if asian else 40)]
     if asian and field in ("18", "19", "20"):       # 요리법은 "팬에 기름을 두르고 볶아 주세요" 같은 짧은 문장
         long = [b for b in text.split("\n") if len(b) >= 18]
         return sum(map(len, long)) >= 200 and len(long) >= 4
-    return sum(map(len, long)) >= (350 if asian else 900) and len(long) >= 3
+    return sum(map(len, long)) >= (200 if asian else 500) and len(long) >= 2     # 직접 고른 전문 사이트라 짧은 요령 글도 받음
+
+
+# 다시 읽어도 글이 거의 없는 곳 (그림이나 상품 위주). 나머지는 읽는 방법을 고쳤으므로 버렸던 쪽을 한 번 다시 봄
+EMPTY = ("www.efunda.com", "www.costumes.org", "www.constructionequipment.com", "www.briarpress.org", "www.oriwiki.com", "langorigami.com", "www.origami-club.com",
+         "www.frets.com", "www.ultratec-facet.com", "chineseknotting.org", "help.prusa3d.com", "randomnerdtutorials.com", "www.musictheory.net", "www.saltstrong.com")
+
+
+def again(db):
+    """버렸던 쪽을 다시 줄에 세우고, 헛도는 주소를 치움."""
+    for url, site, rank, status, sha in db.execute("SELECT * FROM pages WHERE url LIKE '%PHPSESSID=%' OR url LIKE '%sid=%'").fetchall():
+        if clean(url) != url:
+            db.execute("DELETE FROM pages WHERE url=?", (url,))
+            db.execute("INSERT OR IGNORE INTO pages VALUES(?,?,?,?,?)", (clean(url), site, rank, status, sha))
+    db.execute(f"UPDATE pages SET status=NULL WHERE status='내용 부족' AND site NOT IN ({','.join('?' * len(EMPTY))})", EMPTY)
+    stuck = [(u,) for u, in db.execute("SELECT url FROM pages WHERE status IS NULL").fetchall() if SKIP.search("/" + u.split("/", 3)[-1])]
+    db.executemany("DELETE FROM pages WHERE url=?", stuck)
+    db.execute("PRAGMA user_version=2")
+    db.commit()
 
 
 def main(minutes, threads=72):
@@ -262,6 +296,8 @@ def main(minutes, threads=72):
         db.execute("UPDATE pages SET status=NULL, sha=NULL WHERE site='www.10000recipe.com'")
         db.execute("PRAGMA user_version=1")
         db.commit()
+    if db.execute("PRAGMA user_version").fetchone()[0] < 2:
+        again(db)
     shas, seen, queue = set(), collections.defaultdict(set), collections.defaultdict(list)      # queue: 사이트별 남은 주소, 뒤쪽이 먼저
     for url, site, rank, status, sha in db.execute("SELECT url,site,rank,status,sha FROM pages ORDER BY rank"):
         seen[site].add(url)
@@ -328,7 +364,7 @@ def main(minutes, threads=72):
         more = set()
         for href, _ in links:
             try:
-                u = up.urldefrag(up.urljoin(final, href.strip()))[0]
+                u = clean(up.urldefrag(up.urljoin(final, href.strip()))[0])
                 if wanted(u, site, only):
                     more.add(u)
             except ValueError:

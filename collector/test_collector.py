@@ -338,6 +338,39 @@ class Test(unittest.TestCase):
         self.assertIsNone(sites.recipe("<script type='application/ld+json'>{broken</script><p>글</p>"))
         self.assertIsNone(sites.recipe("<script type='application/ld+json'>{\"@type\": \"Article\"}</script>"))
 
+    def test_text_inside_forms_and_tables(self):
+        import sites
+        words = "이 나무는 물이 잘 빠지는 흙에서 자라며 봄에 가지를 잘라 모래에 꽂으면 뿌리가 내립니다. " * 8
+        page = f"<title>나무</title><form id=all><div>검색</div><p>{words}</p><table><tr><th>재질</th><th>경도</th></tr><tr><td>S45C</td><td>HB 201</td></tr></table></form>"
+        title, blocks, _ = sites.rich(page)
+        self.assertIn("S45C | HB 201", blocks)
+        self.assertIn(words.strip(), blocks)
+        _, blocks, _ = sites.rich(f"<p>{words}</p><p>{words[:60]} 둘째 문단입니다.</p><form><p>댓글을 남겨 주세요</p></form>" + "<p>셋째 문단도 충분히 길게 적어 둔 글입니다.</p>" * 60)
+        self.assertNotIn("댓글을 남겨 주세요", sites.plain(blocks))      # 본문이 밖에 있으면 양식은 버림
+
+    def test_addresses_that_go_in_circles(self):
+        import sites
+        x = "https://a.com/"
+        for bad in ("article/community/community/community", "knot/attachment/pic", "wiki/index.php?title=Special:WhatLinksHere/Opal", "list/?C=M;O=D", "pbk15-copy-550-jpg/"):
+            self.assertFalse(sites.wanted(x + bad, "a.com", None), bad)
+        for fine in ("raw-vs-jpeg", "tools/tools/saw", "wiki/index.php?title=Opal", "2011/1/1/glue"):
+            self.assertTrue(sites.wanted(x + fine, "a.com", None), fine)
+        sid = "0123456789abcdef0123456789abcdef"
+        self.assertEqual(sites.clean(f"{x}index.php?PHPSESSID={sid}&topic=3"), x + "index.php?topic=3")
+        self.assertEqual(sites.clean(f"{x}viewtopic.php?t=5&sid={sid}"), x + "viewtopic.php?t=5")
+
+    def test_rejected_pages_are_read_once_more(self):
+        import sites
+        db = sites.sqlite3.connect(":memory:")
+        db.execute("CREATE TABLE pages(url TEXT PRIMARY KEY, site TEXT, rank REAL, status TEXT, sha TEXT) WITHOUT ROWID")
+        sid = "?PHPSESSID=0123456789abcdef0123456789abcdef&t="
+        rows = [("https://a.com/1", "a.com", "내용 부족", None), ("https://a.com/2", "a.com", "저장", "s"), ("https://langorigami.com/3", "langorigami.com", "내용 부족", None),
+                (f"https://b.com/{sid}4", "b.com", None, None), (f"https://b.com/{sid[:-4]}0&t=4", "b.com", None, None), ("https://b.com/x/x/x/", "b.com", None, None)]
+        db.executemany("INSERT INTO pages VALUES(?,?,1,?,?)", rows)
+        sites.again(db)
+        self.assertEqual(sorted(db.execute("SELECT url,status FROM pages").fetchall(), key=str), sorted([
+            ("https://a.com/1", None), ("https://a.com/2", "저장"), ("https://langorigami.com/3", "내용 부족"), ("https://b.com/?t=4", None)], key=str))
+
     def test_numbered_addresses_and_exams(self):
         import sites
         path = os.path.join(self.dir, "s.txt")
