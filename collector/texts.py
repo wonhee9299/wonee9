@@ -29,11 +29,15 @@ def later(title):
     return int(bool(OFF.search(title or "")) and not SKILL.search(title or ""))
 
 
+PAUSE = 600         # 접속이 연달아 실패하면 하루가 아니라 10분만 쉬고 다시 해 봄 (한 번 도는 시간이 짧으므로)
+
+
 def main(minutes):
     data = os.environ.get("DATA_DIR", c.HERE)
     db = sqlite3.connect(os.path.join(data, "catalog.db"), check_same_thread=False, timeout=60)
     db.create_function("later", 1, later, deterministic=True)
     net = c.Net(c.DB(os.path.join(tempfile.mkdtemp(), "net.db")), 0.7)
+    net.rest = PAUSE                                # 사이트가 직접 정해 준 휴식 시간은 그대로 지킴
     end, lock, count = time.time() + minutes * 60, threading.Lock(), {"saved": 0, "none": 0}
     path = os.path.join(data, time.strftime("books_%Y%m%d%H%M%S.zip"))
     fields = c.load_fields(os.path.join(c.HERE, "fields.txt"))
@@ -101,8 +105,10 @@ def main(minutes):
                 fails = 0
             except c.Resting as e:
                 if rest(source, r):
+                    fails = 0
                     continue
-                count["오류"] = f"Resting: {e}"
+                strikes, until = net.db.one("SELECT strikes, until FROM hosts WHERE host=?", str(e)) or (0, 0)
+                count["오류"] = f"Resting: {e} {max(0, until - time.time()) / 60:.0f}분, 연달아 실패 {strikes}번, 앞 오류 {count.get('오류', '없음')}"
                 return
             except c.Skip:
                 done, fails = 3, 0

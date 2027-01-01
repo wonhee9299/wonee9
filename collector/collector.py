@@ -203,7 +203,7 @@ class Net:
         self.db, self.delay = db, delay
         self.guard = threading.Lock()
         self.locks, self.last, self.robots = {}, {}, {}
-        self.unreachable, self.timeout = set(), 60
+        self.unreachable, self.timeout, self.rest = set(), 60, REST
 
     def _lock(self, host):
         with self.guard:
@@ -226,7 +226,7 @@ class Net:
         self.db.run("UPDATE hosts SET fails=fails+1 WHERE host=?", host)
         if self.db.one("SELECT fails FROM hosts WHERE host=?", host)[0] >= FAIL_LIMIT:
             self.db.run("UPDATE hosts SET fails=0, strikes=strikes+1, until=? WHERE host=?",
-                        time.time() + REST, host)
+                        time.time() + self.rest, host)
             raise Resting(host)
 
     def get(self, url, headers=None, limit=20 * 1024 ** 2, to=None, delay=None):

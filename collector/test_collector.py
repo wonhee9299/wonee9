@@ -371,8 +371,8 @@ class Test(unittest.TestCase):
             harvest.main(0.01)
         self.assertFalse(os.path.exists(os.path.join(self.dir, "incomplete")))
 
-    def books(self, rest):
-        """archive.org 이 첫 요청에 rest 초 쉬라고 할 때의 결과: (저장된 책 수, 끝난 책 수, 걸린 시간)"""
+    def books(self, rest, broken=0):
+        """archive.org 이 첫 요청에 rest 초 쉬라고 하거나 처음 broken 번 접속이 안 될 때의 결과: (저장된 책 수, 끝난 책 수, 걸린 시간)"""
         import texts
         import zipfile
         db = catalog.Catalog(self.dir, c.load_fields(os.path.join(c.HERE, "fields.txt"))).c
@@ -384,9 +384,12 @@ class Test(unittest.TestCase):
 
         def get(net, url, **_):
             asked.append(url)
-            if len(asked) == 1:
+            if len(asked) == 1 and rest:
                 net._fail("archive.org", rest)
             net.check("archive.org")
+            if len(asked) <= broken:
+                net._fail("archive.org")
+                raise ConnectionError("HTTP 500")
             return b"x" * 4000, "", url
 
         began = time.time()
@@ -398,6 +401,13 @@ class Test(unittest.TestCase):
     def test_books_wait_for_a_short_rest(self):
         saved, done, _ = self.books(1)
         self.assertEqual((saved, done), (4, 4))
+
+    def test_books_go_on_after_repeated_failures(self):
+        import texts
+        with unittest.mock.patch.object(texts, "PAUSE", 1), unittest.mock.patch.object(c, "FAIL_LIMIT", 2):
+            saved, done, _ = self.books(0, broken=2)
+        self.assertEqual(saved, done)
+        self.assertGreaterEqual(saved, 3)           # 실패한 책은 다음 날 다시 받음
 
     def test_books_stop_when_the_rest_is_longer_than_the_run(self):
         saved, done, took = self.books(3600)
